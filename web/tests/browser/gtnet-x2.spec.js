@@ -20,7 +20,15 @@ for(const mode of ['desktop','mobile','fallback'])test(`GTNETx2 independent wiri
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await mkdir('screenshots',{recursive:true});await root.screenshot({path:`screenshots/chapter-5b-${mode}.png`});
 });
 test('GTNETx2 replay parameter and background stop without implicit resume',async({page})=>{
- await page.clock.install();await page.goto('./#rtds-chapter-5b');const root=page.locator(lesson),play=page.locator(id('play'));await expect(root).toBeVisible();await play.click();await page.clock.runFor(5400);await expect(root).toHaveAttribute('data-phase','3');await expect(root).toHaveAttribute('data-playing','false');await expect(play).toHaveText('重放路径');await play.click();await expect(root).toHaveAttribute('data-phase','0');await expect(root).toHaveAttribute('data-playing','true');
+ // Verify the playback controller with virtual time, not hundreds of synchronous
+ // software-WebGL frames. The real canvas and its playback are checked in gtnet-x2-bench.spec.js.
+ await page.addInitScript(()=>{
+  const original=HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext=function(type,...args){
+   return /webgl/.test(type)?null:original.call(this,type,...args);
+  };
+ });
+ await page.clock.install();await page.goto('./#rtds-chapter-5b');const root=page.locator(lesson),play=page.locator(id('play'));await expect(root).toBeVisible();await expect(root.locator('.x2-bench canvas')).toHaveCount(0);await play.click();await page.clock.runFor(5400);await expect(root).toHaveAttribute('data-phase','3');await expect(root).toHaveAttribute('data-playing','false');await expect(play).toHaveText('重放路径');await play.click();await expect(root).toHaveAttribute('data-phase','0');await expect(root).toHaveAttribute('data-playing','true');
  await root.locator('summary').filter({hasText:'修改连接'}).click();await page.locator(id('speed')).selectOption('10');await expect(root).toHaveAttribute('data-playing','false');await page.clock.runFor(5000);await expect(root).toHaveAttribute('data-phase','-1');
  await page.locator('[data-gtnet-x2-example="normal"]').click();await play.click();await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));});await expect(root).toHaveAttribute('data-playing','false');const phase=await root.getAttribute('data-phase');await page.clock.runFor(5000);await expect(root).toHaveAttribute('data-phase',phase);await page.evaluate(()=>{document.querySelector('#gtnet-x2-step').click();Object.defineProperty(document,'hidden',{configurable:true,get:()=>false});document.dispatchEvent(new Event('visibilitychange'));});await expect(root).toHaveAttribute('data-phase',phase);await expect(root).toHaveAttribute('data-playing','false');
 });
