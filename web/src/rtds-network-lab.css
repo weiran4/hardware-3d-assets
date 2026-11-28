@@ -23,3 +23,10 @@
 
 .x2-bench .network-stage[data-x2-inspect=gs316]{height:240px}
 @media(max-width:600px){.x2-bench .network-stage[data-x2-inspect=gs316]{height:180px}}
+.x2-bench .network-stage:is([data-x2-inspect=sel2730m-front],[data-x2-inspect=sel2730m-rear]){height:240px}
+@media(max-width:600px){.x2-bench .network-stage:is([data-x2-inspect=sel2730m-front],[data-x2-inspect=sel2730m-rear]){height:180px}}
+@media(min-width:901px){
+ #rtds-chapter-5b .gbh-grid:has([data-x2-inspect^=sel2730m-]){grid-template-columns:minmax(0,1fr)}
+ #rtds-chapter-5b [data-x2-inspect^=sel2730m-]{max-width:840px;margin-inline:auto}
+}
+.x2-sel421-tools :is([data-x2-sel2730m-front],[data-x2-sel2730m-rear])[aria-pressed=true]{background:#d9eef0;border-color:#678d99;font-weight:650}
