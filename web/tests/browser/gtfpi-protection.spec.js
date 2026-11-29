@@ -49,3 +49,22 @@ for(const width of [1200,390])test(`GTFPI SEL-751A exterior isolates symbolic wi
  await expect(page.locator(q('wires')+' button')).toHaveCount(4);
  await expect(page.locator(q('receiver'))).toHaveText('5 V');
 });
+
+for(const width of [1280,390])test(`GTFPI exact Logic 8 detached photo specimen ${width}`,async({page})=>{
+ await page.setViewportSize({width,height:900});await open(page);
+ const scene=page.locator(q('scene')),button=page.locator(q('view-logic8'));
+ await expect(page.locator(q('logic8-photo'))).toHaveAttribute('href',/testreport_logic_8_electromagnetic_comp\.pdf#page=23$/);
+ await expect(button).toBeEnabled();await ready(page);
+ await expect(scene).toHaveAttribute('data-wire-count','4');
+ await button.focus();await button.press('Enter');
+ await expect(button).toHaveAttribute('aria-pressed','true');
+ await expect(scene).toHaveAttribute('data-view','logic8');await expect(scene).toHaveAttribute('data-wire-count','0');
+ await expect(scene).toHaveAttribute('data-receiver-model','saleae-logic8-sal-00111');
+ await expect(page.locator(q('leaders'))).toBeHidden();
+ await expect(page.locator(q('play'))).toBeDisabled();await expect(page.locator(q('receiver'))).toHaveText('5 V');
+ await scene.scrollIntoViewIfNeeded();await expect(scene).toHaveAttribute('data-triangles',/^[1-9]\d+$/);
+ await mkdir('screenshots',{recursive:true});await scene.screenshot({path:`screenshots/gtfpi-logic8-${width}.png`});
+ await page.locator(q('view-reset')).click();await expect(scene).toHaveAttribute('data-wire-count','4');
+ await expect(button).toHaveAttribute('aria-pressed','false');await expect(page.locator(q('play'))).toBeEnabled();
+ await page.locator(q('contact')).click();await page.locator(q('sample')).click();await expect(page.locator(q('receiver'))).toHaveText('0 V');
+});

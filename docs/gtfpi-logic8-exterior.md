@@ -1,0 +1,7 @@
+# GTFPI low-voltage lesson: Logic 8 appearance reference
+
+The black Saleae Logic 8 (SAL-00111; not Logic Pro 8 or the original Logic) can be inspected separately in the GTFPI low-voltage protection lesson. The upper and lower photos in the [manufacturer-hosted external-photo appendix, pp. 22–25](https://www.saleae.com/support-assets/testreport_logic_8_electromagnetic_comp.pdf#page=23) show the exact laboratory specimen, including its model marking. [Saleae’s identification guide](https://www.saleae.com/support/getting-started/identify-each-saleae-device) confirms the variant, and the [manufacturer’s product specifications](https://www.saleae.com/logic) give the 53 × 53 × 12 mm size.
+
+The original Three.js model represents the low rounded housing, top mark and static lens, two recessed 2×4 probe headers, rear USB opening, and four screw-centered feet. No photograph is stored in the repository or used as a texture. Physical header contacts have no simulated channel mapping or wire anchors. The model is an illustration of a kind of bench instrument, not evidence that the user's rack contains one or that a direct connection has been validated.
+
+The old thick 5 V teaching receiver shell is replaced by a flat monitoring symbol. Its two endpoint positions, voltage display, trip and reset logic, and all existing GTFPI wiring rules are unchanged. Inspecting the physical Logic 8 hides all circuit wiring and pauses replay; resetting the view retains the lesson state. This change does not touch the separate high-voltage lesson.

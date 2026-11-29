@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {createSel751aExterior} from './rtds-gtfpi-sel751a.js';
+import {createLogic8Exterior} from './rtds-gtfpi-logic8.js';
 import {wires} from './rtds-gtfpi-state.js';
 // Original functional panel and external equipment; not mechanical CAD or IDC pinout.
 export function createGtfpiAssembly(template){
@@ -62,9 +63,12 @@ export function createGtfpiAssembly(template){
  const arm=new THREE.Group();arm.position.set(-.024,0,.007);relay.add(arm);box([.039,.003,.003],[.0195,0,0],gold,arm);
  for(const x of [-.024,.021])frontCyl(.003,.002,[x,0,.0075],gold,relay);
  terminal('no',[.033,.010,.007],relay);terminal('com',[.033,-.010,.007],relay);
- const receiver=new THREE.Group();receiver.position.set(-.133,-.062,.03);group.add(receiver);
- box([.096,.07,.035],[0,0,0],pale,receiver);box([.072,.045,.004],[0,.004,.020],dark,receiver);
- const lampMat=mat(0x668078);const lamp=box([.028,.018,.004],[-.012,.008,.024],lampMat,receiver);
+ const logic8=createLogic8Exterior({mesh,mat,materials,textures});logic8.position.set(0,.003,.035);logic8.visible=false;group.add(logic8);
+ const receiver=new THREE.Group();receiver.name='isolated-schematic-state-monitor';receiver.position.set(-.133,-.062,.03);group.add(receiver);
+ // Flat schematic outline and lamp; not another fabricated instrument.
+ for(const y of [-.024,.024])box([.09,.0018,.001],[0,y,.023],blue,receiver);
+ for(const x of [-.044,.044])box([.0018,.048,.001],[x,0,.023],blue,receiver);
+ const lampMat=mat(0x668078);frontCyl(.012,.002,[-.009,0,.023],dark,receiver);frontCyl(.009,.001,[-.009,0,.024],lampMat,receiver);
  terminal('sense',[.043,.018,.025],receiver);terminal('zero',[.043,-.018,.025],receiver);
  // GTFPI panel linkage illustrates documented cable class only, not connector pin mating.
  const lookup=new Map();board.traverse(n=>{if(n.userData.sid)lookup.set(n.userData.sid,n);});
@@ -79,5 +83,5 @@ export function createGtfpiAssembly(template){
  const floor=box([.44,.009,.17],[0,-.13,.005],mat(0xe6ecec),diagram);
  let disposed=false;
  function update(s,r,phase=null){if(disposed)return;arm.rotation.z=s.closed?0:.45;lampMat.color.setHex(r.receiver===5?0x36b282:r.receiver===0?0x9a5e48:0x668078);for(const [key,c]of Object.entries(cables)){c.mesh.visible=s.wires?.includes(key)??false;c.pulse.visible=!!(c.mesh.visible&&s.power&&r.status==='ready'&&Number.isFinite(phase)&&phase>=0&&phase<=1&&(key==='trip'||key==='common'?s.closed:r.output===5));if(c.pulse.visible)c.pulse.position.copy(c.curve.getPoint(key==='trip'||key==='feedbackGround'?1-phase:phase));}group.userData.closed=s.closed;group.userData.flow=Object.values(cables).some(c=>c.pulse.visible);group.updateMatrixWorld(true);}
- return {group,board,panel,sockets,diagram,relay,sender,receiver,arm,anchors,cables,floor,update,dispose(){if(disposed)return;disposed=true;geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
+ return {group,board,panel,sockets,diagram,relay,sender,receiver,logic8,arm,anchors,cables,floor,update,dispose(){if(disposed)return;disposed=true;geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
 }
