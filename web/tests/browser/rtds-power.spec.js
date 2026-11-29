@@ -20,6 +20,7 @@ async function ready(page){
  await page.locator('#rtds-open-power').click();
  await expect(page.locator('#power-heading')).toBeFocused();
  await expect(page.locator(scene)).toHaveAttribute('data-loaded','true');
+ await expect(page.locator('#power-supply-label small')).toHaveText('原理符号，非实物');
  await expect.poll(async()=>Number(await page.locator(scene).getAttribute('data-frames'))).toBeGreaterThan(0);
  // A frozen clock must not mask unfinished smooth-scroll / responsive rendering.
  await expect.poll(()=>page.evaluate(()=>{
@@ -111,7 +112,7 @@ async function renderedBoards(page,name){
  const overlay=await page.locator(scene).evaluate(n=>{
   const c=n.querySelector('canvas').getBoundingClientRect();
   const ids=['power-upper-board','power-lower-board','power-supply-label','power-upper-input-label','power-lower-input-label','power-lower-link-label','power-supply-output-label',...['power-feed-plug','power-jumper-plug','power-jumper-start-plug','power-upper-input','power-lower-input','power-lower-link','power-supply-output']];
-  // Infer a conservative enclosure crop from visible semantic projections, not
+  // Infer a conservative DC glyph crop from visible semantic projections, not
   // a production test API or a painted region rectangle. Board centers are .21 m apart.
   const label=document.getElementById('power-supply-label'),scale=(parseFloat(document.getElementById('power-lower-board').style.top)-parseFloat(document.getElementById('power-upper-board').style.top))/.21;
   const supply={x:parseFloat(label.style.left)-.045*scale,y:parseFloat(label.style.top)-.042*scale,width:.09*scale,height:.084*scale};
@@ -123,7 +124,7 @@ async function renderedBoards(page,name){
   const bands=[{count:0,left:c.width,top:c.height,right:-1,bottom:-1},{count:0,left:c.width,top:c.height,right:-1,bottom:-1}];let dark=0,supplyDark=0;
   for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
    if(overlay.ignore.some(r=>x/sx>=r.x&&x/sx<=r.x+r.width&&y/sy>=r.y&&y/sy<=r.y+r.height))continue;
-   const i=(y*c.width+x)*4,r=data[i],g=data[i+1],b=data[i+2];if(data[i+3]>200&&Math.max(r,g,b)<180){dark++;if(x/sx>=overlay.supply.x&&x/sx<=overlay.supply.x+overlay.supply.width&&y/sy>=overlay.supply.y&&y/sy<=overlay.supply.y+overlay.supply.height)supplyDark++;}
+   const i=(y*c.width+x)*4,r=data[i],g=data[i+1],b=data[i+2];if(data[i+3]>200&&Math.max(r,g,b)<180){dark++;if(Math.abs(r-39)<6&&Math.abs(g-70)<6&&Math.abs(b-88)<6&&x/sx>=overlay.supply.x&&x/sx<=overlay.supply.x+overlay.supply.width&&y/sy>=overlay.supply.y&&y/sy<=overlay.supply.y+overlay.supply.height)supplyDark++;}
    // Actual immutable GTAO PCB material is blue, unlike the white scene and text.
    if(data[i+3]>200&&b>r*1.15&&b>g*1.04&&b<240&&g>12){const index=overlay.centers.findIndex(center=>Math.abs(y/sy-center)<.101*overlay.scale);if(index<0)continue;const band=bands[index];band.count++;band.left=Math.min(band.left,x);band.top=Math.min(band.top,y);band.right=Math.max(band.right,x);band.bottom=Math.max(band.bottom,y);}
   }
@@ -132,7 +133,7 @@ async function renderedBoards(page,name){
  expect(overlay.centers[0]).toBeLessThan(overlay.centers[1]);
  for(const [i,b]of pixels.bands.entries()){expect(b.count,`${name}: board ${i+1} must have real blue PCB pixels after DOM overlay exclusion`).toBeGreaterThan(50);expect(b.right-b.left).toBeGreaterThan(25);expect(b.bottom-b.top).toBeGreaterThan(45);}
  expect(pixels.bands[0].bottom).toBeLessThan(pixels.bands[1].top);
- expect(pixels.darkFraction).toBeGreaterThan(.015);expect(pixels.supplyDark,'original supply enclosure has actual compositor pixels').toBeGreaterThan(30);expect(pixels.supplyDarkFraction).toBeGreaterThan(.03);
+ expect(pixels.darkFraction).toBeGreaterThan(.015);expect(pixels.supplyDark,'flat DC glyph has actual compositor pixels').toBeGreaterThan(10);expect(pixels.supplyDarkFraction,'the symbol remains a sparse glyph, not a filled enclosure').toBeLessThan(.15);
  await test.info().attach(`gtio-power-render-${name}`,{body:Buffer.from(JSON.stringify({overlay,pixels},null,2)),contentType:'application/json'});
  return png;
 }

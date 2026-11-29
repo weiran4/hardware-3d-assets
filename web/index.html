@@ -106,14 +106,14 @@
   <div id="power-dashboard" class="power-dashboard">
    <article class="power-hardware"><div class="power-toolbar"><div><button id="power-model-front" aria-pressed="true" disabled>接线全貌</button><button id="power-model-detail" aria-pressed="false" disabled>卡间接头</button></div><div><button id="power-model-in" aria-label="放大供电模型" disabled>＋</button><button id="power-model-out" aria-label="缩小供电模型" disabled>−</button></div></div>
     <div class="power-model-wrap">
-     <div id="power-model-scene" role="img" aria-label="两张原有 GTAO V2 三维模型竖直排列：24 V 直流电源接下卡下侧供电口；下卡上侧供电口通过跳线连接上卡下侧供电口。三条线束导线为黄色正24伏与两根黑色返回线。"></div>
+     <div id="power-model-scene" role="img" aria-label="两张原有 GTAO V2 三维模型竖直排列：24 V 直流原理符号接下卡下侧供电口；下卡上侧供电口通过跳线连接上卡下侧供电口。三条线束导线为黄色正24伏与两根黑色返回线。"></div>
      <div id="power-model-loading" role="status">进入供电动画后载入原有 GTAO 3D 模型…</div><button id="power-model-retry" hidden>重试载入 3D 模型</button>
      <i id="power-upper-input" class="power-contact" hidden></i><i id="power-lower-input" class="power-contact" hidden></i><i id="power-lower-link" class="power-contact" hidden></i><i id="power-supply-output" class="power-contact" hidden></i>
      <i id="power-feed-plug" class="power-plug" hidden></i><i id="power-jumper-plug" class="power-plug" hidden></i><i id="power-jumper-start-plug" class="power-plug" hidden></i>
      <span id="power-upper-input-label" class="power-connector-label" hidden>上卡 · 下侧口</span><span id="power-lower-input-label" class="power-connector-label" hidden>下卡 · 下侧口</span><span id="power-lower-link-label" class="power-connector-label" hidden>下卡 · 上侧口</span><span id="power-supply-output-label" class="power-connector-label" hidden>DC 输出</span>
      <div id="power-upper-board" class="power-board-label" hidden><b>上卡 · GTAO V2</b><strong id="power-upper-voltage">未供电</strong><small>模拟量输出卡</small></div>
      <div id="power-lower-board" class="power-board-label" hidden><b>下卡 · GTAO V2</b><strong id="power-lower-voltage">未供电</strong><small>模拟量输出卡</small></div>
-     <div id="power-supply-label" class="power-board-label" hidden><b>24 V DC 电源</b><strong id="power-supply-status">输出 OFF</strong><small>图示供电单元 · 100 W</small></div>
+     <div id="power-supply-label" class="power-board-label" hidden><b>24 V DC 电源</b><strong id="power-supply-status">输出 OFF</strong><small>原理符号，非实物</small></div>
     </div>
     <div class="power-legend"><span><i></i>+24 V · 黄色</span><span><i class="black"></i>2 × GND · 黑色</span><small>黑线非 PE；绿圈为供电示意，非硬件 LED。亮点仅标示路径。</small></div>
    </article>
@@ -124,7 +124,7 @@
    </aside>
   </div>
   <p id="power-caption" class="power-caption" role="status">等待原有 GTAO 3D 模型；不以抽象板卡代替。</p>
-  <details class="power-evidence"><summary>依据、接头边界与安装提醒</summary><p>按 Cubicle &amp; Power 章节图 1.18（章节页 19；PDF 55）与 GTAO V2 图 6.6（PDF 284）的图示路线整理。图示与部分正文的上下供电口描述有差异；本动画复现用户指定图示，实际安装以设备手册及实际标识为准。</p><p>使用原有 GTAO V2 / PCB 2.20 的原创 Blender 导出模型；电源、DIN 导轨和线束为独立原创外形示意，不声称复制某款电源机械结构。接头与走线的几何仅供辨认，未验证配接公差、插入深度、线规、额定电流或实际安装路径。</p><p>线束有一根黄色 +24 V 与两根黑色 GND 返回线。已核对的上侧接头针序为 +24 V / GND / GND / NC，NC 不接；下侧接头的空间针序未核实，因此线束收进不透明插头，不把颜色映射到其针脚。电源 DC 端子图示为 −、−、+、+：两根黑线接两个 −，黄线接一个 +，余下 + 仅在此图中空置，不是 NC。</p><p>GND 返回线不等于 PE 保护地。未假定 DC 负极与 PE 相连；AC 的 L/N/PE 安装不在本课范围。连接或拆卸供电线应先关闭供电；本页不控制硬件，不检测短路、过流、启动时序或真实电压。</p><p>上卡最上侧供电口在本例中空置。供电标记不代表光纤链路、卡号枚举或仿真已就绪；100 W 只适用于本例所述电源，不是所有 GTIO 系统的统一上限。</p><p>容量依据：Cubicle V1 所述 I/O 电源 24 V DC / 100 W（PDF 53–54）；GTAO V2 每卡最大 15 W（PDF 281–282）。黄色/黑色线束功能亦见 GT Front Panel Interface 章节（PDF 450–451）。页面只使用原创模型与事实摘要，不提供手册页、原图或私有文件下载。</p></details>
+  <details class="power-evidence"><summary>依据、接头边界与安装提醒</summary><p>按 Cubicle &amp; Power 章节图 1.18（章节页 19；PDF 55）与 GTAO V2 图 6.6（PDF 284）的图示路线整理。图示与部分正文的上下供电口描述有差异；本动画复现用户指定图示，实际安装以设备手册及实际标识为准。</p><p>使用原有 GTAO V2 / PCB 2.20 的原创 Blender 导出模型；电源以平面原理符号表示，四个圆点仅标示本例 DC 分支，不是某个电源的端子外形或位置。未找到能确认本例可见外形与具体型号的公开实物照片，不把其他版本的照片当作本例实物。DIN 导轨与线束是原创示意。接头与走线的几何仅供辨认，未验证配接公差、插入深度、线规、额定电流或实际安装路径。</p><p>线束有一根黄色 +24 V 与两根黑色 GND 返回线。已核对的上侧接头针序为 +24 V / GND / GND / NC，NC 不接；下侧接头的空间针序未核实，因此线束收进不透明插头，不把颜色映射到其针脚。电源 DC 端子图示为 −、−、+、+：两根黑线接两个 −，黄线接一个 +，余下 + 仅在此图中空置，不是 NC。</p><p>GND 返回线不等于 PE 保护地。未假定 DC 负极与 PE 相连；AC 的 L/N/PE 安装不在本课范围。连接或拆卸供电线应先关闭供电；本页不控制硬件，不检测短路、过流、启动时序或真实电压。</p><p>上卡最上侧供电口在本例中空置。供电标记不代表光纤链路、卡号枚举或仿真已就绪；100 W 只适用于本例所述电源，不是所有 GTIO 系统的统一上限。</p><p>容量依据：Cubicle V1 所述 I/O 电源 24 V DC / 100 W（PDF 53–54）；GTAO V2 每卡最大 15 W（PDF 281–282）。黄色/黑色线束功能亦见 GT Front Panel Interface 章节（PDF 450–451）。页面只使用原创模型与事实摘要，不提供手册页、原图或私有文件下载。</p></details>
  </section>
 
  <section id="rtds-chapter-1b" hidden class="cabinet-chapter" aria-label="第 1B 章 机柜供电与通信连接"></section>

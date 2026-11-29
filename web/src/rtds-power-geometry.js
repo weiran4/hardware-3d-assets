@@ -6,20 +6,25 @@ import * as THREE from 'three';
 export function createPowerAssembly(template,metadata){
  const group=new THREE.Group(),ownedGeometry=new Set(),ownedMaterials=new Set();
  const material=(color,extra={})=>{const m=new THREE.MeshStandardMaterial({color,roughness:.65,...extra});ownedMaterials.add(m);return m;};
- const gray=material(0xa9b1b7,{metalness:.3}),dark=material(0x293743),white=material(0xe3e5de),yellow=material(0xd0a414),black=material(0x26313a);
+ const gray=material(0xa9b1b7,{metalness:.3}),ink=new THREE.MeshBasicMaterial({color:0x274658,toneMapped:false}),white=material(0xe3e5de),yellow=material(0xd0a414),black=material(0x26313a);
+ ownedMaterials.add(ink);
  function mesh(geometry,mat,parent=group){ownedGeometry.add(geometry);const m=new THREE.Mesh(geometry,mat);parent.add(m);return m;}
  function box(size,position,mat=gray,parent=group){const m=mesh(new THREE.BoxGeometry(...size),mat,parent);m.position.fromArray(position);return m;}
  const boards=[.14,-.07].map(y=>{const b=template.clone(true);b.rotation.x=Math.PI/2;b.position.set(.035,y,0);group.add(b);return b;});
  const find=(board,suffix)=>{let anchor;board.traverse(n=>{if(n.userData.sid===metadata.asset_id+'.'+suffix)anchor=n;});if(!anchor)throw Error('模型缺少真实供电接口 '+suffix);return anchor;};
  const anchors={upperInput:find(boards[0],'power2'),lowerInput:find(boards[1],'power2'),lowerLink:find(boards[1],'power1')};
- // Original neutral source enclosure; no branded manufacturer's geometry or AC hookup.
- const supply=new THREE.Group();supply.position.set(.035,-.251,.01);group.add(supply);
- box([.077,.07,.034],[0,0,0],gray,supply);box([.019,.07,.037],[-.029,0,.002],dark,supply);box([.039,.05,.002],[.008,0,.019],white,supply);
- for(let i=0;i<7;i++)box([.023,.0014,.001],[.008,.021-i*.003,.021],dark,supply);
+ // Functional DC glyph. The dots are illustrated branch endpoints, not terminal geometry.
+ const supply=new THREE.Group();supply.name='dc-source-functional-symbol';supply.position.set(.035,-.251,.01);group.add(supply);
+ const mark=(w,h,x,y)=>{const line=mesh(new THREE.PlaneGeometry(w,h),ink,supply);line.position.set(x,y,.023);};
  const terminalNodes=[];
  for(let i=0;i<4;i++){
-  const terminal=mesh(new THREE.CylinderGeometry(.0022,.0022,.002,12),white,supply);terminal.rotation.x=Math.PI/2;terminal.position.set(-.029,.014-i*.009,.023);terminalNodes.push(terminal);
+  const y=.014-i*.009;
+  mark(.008,.0011,-.024,y);
+  const dot=mesh(new THREE.CircleGeometry(.00185,16),ink,supply);dot.position.set(-.029,y,.023);terminalNodes.push(dot);
  }
+ // Standard solid-over-dashed DC symbol, without a case or any AC-side features.
+ mark(.027,.0021,.001,.005);
+ for(const x of [-.008,.001,.01])mark(.0052,.0018,x,-.003);
  anchors.supplyOutput=new THREE.Object3D();anchors.supplyOutput.position.set(-.029,.005,.024);supply.add(anchors.supplyOutput);
  const boardCenters=boards.map(board=>{const n=new THREE.Object3D();n.position.set(.069,.03,0);board.add(n);return n;});
  for(const y of [.14,-.07]){box([.16,.014,.009],[.035,y,-.007]);box([.16,.003,.012],[.035,y+.009,-.007]);box([.16,.003,.012],[.035,y-.009,-.007]);}
@@ -43,7 +48,7 @@ export function createPowerAssembly(template,metadata){
   c.curve=new THREE.CubicBezierCurve3(start,new THREE.Vector3(routeX,start.y,start.z+.018),new THREE.Vector3(routeX,end.y,end.z+.018),end);
   for(let i=0;i<3;i++){
    const d=(i-1)*.004,points=c.curve.getPoints(44).map((p,k)=>{
-    // Supply strip order is documented; card ends merge into an opaque sleeve.
+    // Starts follow the illustrated DC branches; card ends merge into an opaque sleeve.
     // This deliberately does not map wire color onto lower-header cavities.
     p.x+=d*Math.sin(Math.PI*k/44);return p;
    });

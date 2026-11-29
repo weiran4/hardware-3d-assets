@@ -36,3 +36,13 @@ test('all three conductors remain separated in the component-side view, not hidd
  const a=assembly();a.update({feedProgress:1,jumperProgress:1,energized:false,pulsePhase:null});
  for(const c of Object.values(a.cables)){const xs=c.tubes.map(t=>{t.geometry.computeBoundingBox();return t.geometry.boundingBox.min.x;});assert.ok(Math.abs(xs[0]-xs[1])>.002);assert.ok(Math.abs(xs[1]-xs[2])>.002);}
 });
+test('24 V source is a planar functional symbol, with no pretend case or connector geometry',()=>{
+ const a=assembly();assert.equal(a.supply.name,'dc-source-functional-symbol');
+ const faces=[];a.supply.traverse(n=>{if(n.isMesh)faces.push(n);});
+ assert.ok(faces.length>=8);
+ for(const n of faces){assert.ok(['PlaneGeometry','CircleGeometry'].includes(n.geometry.type));n.geometry.computeBoundingBox();near(n.geometry.boundingBox.min.z,0);near(n.geometry.boundingBox.max.z,0);}
+ const dots=faces.filter(n=>n.geometry.type==='CircleGeometry');assert.equal(dots.length,4);
+ for(const [i,n]of dots.entries()){near(n.position.x,-.029);near(n.position.y,.014-i*.009);}
+ near(a.anchors.supplyOutput.position.z,.024);
+ a.dispose();
+});
