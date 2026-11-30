@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {mkdir} from 'node:fs/promises';
-const panel='#cabinet-led-exterior',trigger='[data-cabinet-led-button]',stage='.cabinet-led-stage';
+const panel='#cabinet-led-exterior',trigger='[data-cabinet-led-button]',stage=panel+' .cabinet-led-stage';
 async function open(page){
  await page.goto('./#rtds-chapter-1a');
  await page.locator('#cabinet-auxiliary > summary').click();
