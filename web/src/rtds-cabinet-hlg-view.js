@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import {createCabinetHlgExterior,hlg100hEvidence} from './rtds-cabinet-hlg100h.js';
 import {createCabinetRsenExterior,rsenEvidence} from './rtds-cabinet-rsen2020d.js';
+import {createCabinetQlExterior,qlEvidence} from './rtds-cabinet-ql-breaker.js';
 import {createInspectionControls} from './rtds-camera.js';
 
 const led={trigger:'[data-cabinet-led-button]',evidence:hlg100hEvidence,create:createCabinetHlgExterior,name:'Mean Well',description:'机柜照明驱动器 · B 型 · 外观参考',aria:'银色带散热肋的机柜照明驱动器，左端一条线、右端两条线，仅显示外部护套',notice:'外伸线缆已截短，不显示现场端头或接法。它是 LED 照明驱动器，不是 GTIO 电源；也不代表实机安装位置或替代件兼容性。',drawing:'厂商 B 型外形图',pose:[-.038,.55,.40],target:[0,.015,.005],width:.174,height:.069};
 const rsen={trigger:'[data-cabinet-rsen-button]',evidence:rsenEvidence,create:createCabinetRsenExterior,name:'TDK-Lambda',description:'机柜电源线 EMC 滤波器 · DIN 版 · 外观参考',aria:'黑色阶梯形滤波器，两端有透明端子防护罩，底部为带黄色卡扣的 DIN 底座',notice:'透明罩与螺钉是静态外观，不标针脚、不展示市电接线；也不推断实机安装位置或电气兼容性。',drawing:'厂商 DIN 版外形图',pose:[-.29,.59,.39],target:[0,.021,0],width:.083,height:.061,minAzimuth:-.79,maxAzimuth:.60};
-export function initCabinetExteriorViews(root){wireView(root,led);wireView(root,rsen);}
+const ql={trigger:'[data-cabinet-ql-button]',evidence:qlEvidence,create:createCabinetQlExterior,name:'Weidmüller',description:'QL-2-13-DM-KM-15 · 两极 DIN 断路器 · 外观参考',aria:'黑色阶梯形两极断路器，四个凹入端口，正面有横向白色联动手柄',notice:'公开实拍样品带 CBI 标志，侧铭牌为相同 QL 型号代码，仅用于核对外形；不据此判断品牌可互换、实机装配或接线。模型不模拟通断或跳闸。',drawing:'厂商两极 DIN 外形图',pose:[.53,.22,.86],target:[0,0,.003],width:.054,height:.063,minAzimuth:-.70,maxAzimuth:.88};
+export function initCabinetExteriorViews(root){for(const item of [led,rsen,ql])wireView(root,item);}
 function wireView(root,config){
  const {evidence}=config,trigger=root.querySelector(config.trigger),panel=root.querySelector('#'+trigger.getAttribute('aria-controls'));
  panel.innerHTML=`<div class="cabinet-led-head"><div><h5>${config.name} ${evidence.model}</h5><p>${config.description}</p></div><button type="button" data-cabinet-led-reset disabled>回到照片角度</button></div>
