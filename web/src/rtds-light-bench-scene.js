@@ -5,6 +5,7 @@ import {placeSiemensPlc,siemensReference} from './rtds-digital-input-plc.js';
 import {placePhoenixSupplyExterior,phoenixReferences} from './rtds-digital-input-devices.js';
 import {buildRh25Exterior,rh25Reference} from './rtds-light-rh25.js';
 import {buildMoxaExterior,moxaReference} from './rtds-light-moxa.js';
+import {createCopperSfpExterior} from './rtds-light-copper-sfp.js';
 import {createDell7080,dell7080Photo,dell7080Ports} from './rtds-udp-dell.js';
 import {create81150AExterior} from './rtds-gtai-81150a.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -18,7 +19,7 @@ export async function createLightBenchScene(container,project){
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(0xffffff,1);renderer.domElement.setAttribute('aria-hidden','true');
  const scene=new THREE.Scene(),group=new THREE.Group(),wireGroup=new THREE.Group(),camera=new THREE.PerspectiveCamera(36,1,.01,30);scene.add(group,wireGroup);scene.add(new THREE.HemisphereLight(0xffffff,0x7a9293,2.7));const light=new THREE.DirectionalLight(0xffffff,3);light.position.set(-1,2,4);scene.add(light);
  const rearFill=new THREE.DirectionalLight(0xffffff,1.75);rearFill.position.set(1,2,-4);rearFill.visible=false;scene.add(rearFill);
- const leases=new Map();let photoAssets={assets:{},errors:{}},photoSlots=[],deviceTargets=new Map(),focusedDevice=null,toolbarSignature='',scopeModel=null,plcModel=null,unoModel=null,rh25Model=null,moxaModel=null,generatorModel=null,dellModel=null;
+ const leases=new Map();let photoAssets={assets:{},errors:{}},photoSlots=[],deviceTargets=new Map(),focusedDevice=null,toolbarSignature='',scopeModel=null,plcModel=null,unoModel=null,rh25Model=null,moxaModel=null,generatorModel=null,dellModel=null,sfpModel=null;
  const toolbar=document.createElement('div');toolbar.className='lightbench-photo-tools';toolbar.setAttribute('role','group');toolbar.setAttribute('aria-label','设备观察与模型状态');container.insertAdjacentElement('afterend',toolbar);
  const owned=new Set();let compact=container.clientWidth<600,anchors={},cables=[],state=null,phase=null,layout=0,signature='',active=true,disposed=false,frame=0,frames=0;
  container.append(renderer.domElement);const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=false;controls.enablePan=false;controls.minDistance=.3;controls.maxDistance=12;controls.addEventListener('change',invalidate);
@@ -52,11 +53,18 @@ export async function createLightBenchScene(container,project){
  function clearLayout(){clearWires();group.clear();for(const r of owned)r.dispose();owned.clear();anchors={};photoSlots=[];deviceTargets.clear();}
 
  function rebuild(){
- clearLayout();layout=1;delete container.dataset.scopeModel;delete container.dataset.plcModel;delete container.dataset.unoModel;delete container.dataset.rh25Model;delete container.dataset.moxaModel;delete container.dataset.generatorModel;delete container.dataset.dellModel;
+ clearLayout();layout=1;delete container.dataset.scopeModel;delete container.dataset.plcModel;delete container.dataset.unoModel;delete container.dataset.rh25Model;delete container.dataset.moxaModel;delete container.dataset.generatorModel;delete container.dataset.dellModel;delete container.dataset.sfpModel;
  if(state?.mode==='udp'){rebuildUdp();return;}
  if(state?.mode==='network'){rebuildNetwork();return;}
  const digital=['di','do'].includes(state?.mode);
  const lx=compact?0:-.36,ly=compact?.32:.10,ex=compact?0:.36,ey=compact?-.30:.10;
+ // Comparison only: visible only in this module's own views and never a wire endpoint.
+ sfpModel??=createCopperSfpExterior(document);
+ const sfp=sfpModel.group;sfp.userData.inspectionOnly=true;sfp.scale.setScalar(4);group.add(sfp);
+ container.dataset.sfpModel=sfp.name;
+ photoSlots.push({kind:'copper-sfp',host:sfp,id:'copper-sfp',name:'Finisar 铜 SFP 外观示例',
+   views:[['copper-sfp-jack','看铜 SFP 网口'],['copper-sfp-tail','看铜 SFP 尾部']]});
+
  const chassis=new THREE.Group();chassis.position.set(lx,ly,0);group.add(chassis);photoSlots.push({kind:'light',host:chassis,id:'L',name:'Light后面板',width:.44});box(chassis,[.44,.25,.14],[0,0,0],0xd0dade);box(chassis,[.43,.24,.008],[0,0,.075],0x2b414b);
  label('NOVACOR LIGHT · SCHEMATIC',[0,.18,.08],.56,chassis);
  // Layout is a functional teaching arrangement, not a pin-coordinate or mating model.
@@ -152,6 +160,13 @@ export async function createLightBenchScene(container,project){
  }
  function rebuildUdp(){
  const lx=compact?0:-.36,ly=compact?.32:.10,ex=compact?0:.36,ey=compact?-.30:.10;
+ // Comparison only: visible only in this module's own views and never a wire endpoint.
+ sfpModel??=createCopperSfpExterior(document);
+ const sfp=sfpModel.group;sfp.userData.inspectionOnly=true;sfp.scale.setScalar(4);group.add(sfp);
+ container.dataset.sfpModel=sfp.name;
+ photoSlots.push({kind:'copper-sfp',host:sfp,id:'copper-sfp',name:'Finisar 铜 SFP 外观示例',
+   views:[['copper-sfp-jack','看铜 SFP 网口'],['copper-sfp-tail','看铜 SFP 尾部']]});
+
  const chassis=new THREE.Group();chassis.position.set(lx,ly,0);group.add(chassis);photoSlots.push({kind:'light',host:chassis,id:'L',name:'Light后面板',width:.44});box(chassis,[.44,.25,.14],[0,0,0],0xd0dade);box(chassis,[.43,.24,.008],[0,0,.075],0x2b414b);label('NOVACOR LIGHT · SCHEMATIC',[0,.18,.08],.56,chassis);
  // Functional anchors, not exact mechanical locations. ETH and WIF are separate interfaces.
  box(chassis,[.065,.035,.02],[-.09,0,.09],0xb9c5ca);port(chassis,'L.eth',[-.09,0,.11],0x41b3b9);label('ETH · UDP',[-.09,.045,.11],.18,chassis);
@@ -202,7 +217,7 @@ export async function createLightBenchScene(container,project){
  function applyPhotoDevices(){
  const statuses=[],representations={};
  for(const slot of photoSlots){
-  if(['scope','plc','uno','rh25','moxa','generator','dell'].includes(slot.kind)){
+  if(['scope','plc','uno','rh25','moxa','generator','dell','copper-sfp'].includes(slot.kind)){
    representations[slot.id]='photo';statuses.push(slot.name+'：照片参考外观');
    for(const [id,caption] of slot.views??[[slot.id,'放大 '+slot.name]])deviceTargets.set(id,{...slot,id,caption,replaced:true});continue;
   }
@@ -230,7 +245,8 @@ export async function createLightBenchScene(container,project){
   link.href=moxaReference.photo;link.textContent=moxaReference.model+' 厂家实物照片';link.target='_blank';link.rel='noopener noreferrer';refs.append(link);
   const used=link.cloneNode();used.href=moxaReference.used;used.textContent=' · 同型号实物近照';refs.append(used);
   const data=link.cloneNode();data.href=moxaReference.document;data.textContent=' · 厂家尺寸';refs.append(data);continue;
- }if(kind==='dell'){
+ }if(kind==='copper-sfp')continue;
+ if(kind==='dell'){
   link.href=dell7080Photo;link.textContent='Dell OptiPlex 7080 Micro 同型号实物照片';link.target='_blank';link.rel='noopener noreferrer';refs.append(link);
   const ports=link.cloneNode();ports.href=dell7080Ports;ports.textContent=' · Dell 接口资料 ';refs.append(ports);continue;
  }if(kind==='generator'){
@@ -255,6 +271,9 @@ export async function createLightBenchScene(container,project){
   const direction=new THREE.Vector3(back?.08:-.31,0,side).applyQuaternion(target.host.quaternion);
   camera.position.copy(center).addScaledVector(direction,distance*1.18);
   camera.position.y+=distance*.05;
+ }else if(target.kind==='copper-sfp'){
+  const front=target.id==='copper-sfp-jack';
+  camera.position.copy(center).addScaledVector(new THREE.Vector3(front?-.91:1,.12,front?.77:.37),distance*.77);
  }else{
  const scope=target.kind==='scope',plc=target.kind==='plc',uno=target.kind==='uno',rh25=target.kind==='rh25',moxa=target.kind==='moxa',generator=target.kind==='generator';camera.position.set(center.x+(scope?distance*.10:plc?distance*.15:uno?distance*.091:rh25?distance*.105:moxa?-distance*.035:generator?-distance*.05:0),center.y+(scope?distance*.12:plc?distance*.48:uno?distance*.474:rh25?distance*1.14:moxa?distance*.19:generator?distance*.12:.025),center.z+distance*(plc?1.08:uno?1.05:moxa?.94:generator?1.06:1));}
  controls.update();for(const button of toolbar.querySelectorAll('[data-device-focus]'))button.setAttribute('aria-pressed',String(button.dataset.deviceFocus===focusedDevice));reportDeviceView(focusedDevice);invalidate();return true;}
@@ -267,12 +286,12 @@ export async function createLightBenchScene(container,project){
   renderer.render(scene,camera);container.dataset.anchorWorld=JSON.stringify(Object.fromEntries(Object.keys(anchors).map(key=>[key,world(key).toArray()])));const points={};for(const key of Object.keys(anchors)){const v=world(key).project(camera);points[key]={x:(v.x*.5+.5)*container.clientWidth,y:(.5-v.y*.5)*container.clientHeight,visible:Math.abs(v.x)<1&&Math.abs(v.y)<1&&v.z>-1&&v.z<1};}project(points);container.dataset.phase=String(phase);container.dataset.loaded='true';container.dataset.frames=String(++frames);container.dataset.triangles=String(renderer.info.render.triangles);container.dataset.cameraPosition=JSON.stringify(camera.position.toArray());
  }
  function invalidate(){if(!disposed&&active&&!document.hidden&&!frame)frame=requestAnimationFrame(()=>render());}
- function fit(){if(focusDevice())return;for(const child of group.children)child.visible=true;wireGroup.visible=true;container.dataset.wiresVisible='true';for(const button of toolbar.querySelectorAll('[data-device-focus]'))button.setAttribute('aria-pressed','false');const width=compact?.75:state?.mode==='udp'?1.52:1.35,height=compact?1.25:.70;const centerY=compact?.02:state?.mode==='udp'&&state.topology==='switch'?-.032:state?.mode==='ai'?.009:.06;const distance=Math.max(height,width/Math.max(.3,camera.aspect))/(2*Math.tan(THREE.MathUtils.degToRad(18)))*1.2;const centerX=!compact&&state?.mode==='udp'?.1:-.02;controls.target.set(centerX,centerY,.035);camera.position.set(centerX,centerY+.12,distance);controls.update();reportDeviceView('all');invalidate();}
+ function fit(){if(focusDevice())return;for(const child of group.children)child.visible=!child.userData.inspectionOnly;wireGroup.visible=true;container.dataset.wiresVisible='true';for(const button of toolbar.querySelectorAll('[data-device-focus]'))button.setAttribute('aria-pressed','false');const width=compact?.75:state?.mode==='udp'?1.52:1.35,height=compact?1.25:.70;const centerY=compact?.02:state?.mode==='udp'&&state.topology==='switch'?-.032:state?.mode==='ai'?.009:.06;const distance=Math.max(height,width/Math.max(.3,camera.aspect))/(2*Math.tan(THREE.MathUtils.degToRad(18)))*1.2;const centerX=!compact&&state?.mode==='udp'?.1:-.02;controls.target.set(centerX,centerY,.035);camera.position.set(centerX,centerY+.12,distance);controls.update();reportDeviceView('all');invalidate();}
  function resize(){if(disposed)return;const w=container.clientWidth,h=container.clientHeight;if(!w||!h)return;const nextCompact=w<600;if(nextCompact!==compact){compact=nextCompact;if(layout)rebuild();}renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();fit();}
  const ro=new ResizeObserver(resize);ro.observe(container);resize();const visibility=()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;}else invalidate();};document.addEventListener('visibilitychange',visibility);
  const lost=e=>{e.preventDefault();active=false;cancelAnimationFrame(frame);frame=0;container.dataset.loaded='false';container.dispatchEvent(new CustomEvent('lightbench-scene-error'));};renderer.domElement.addEventListener('webglcontextlost',lost);
  // A single static readiness frame is independent of stale intersection delivery.
  // It does not start animation, and is requested only for the selected lesson.
- return {paintStatic(){cancelAnimationFrame(frame);frame=0;render(true);},update(s,p=null){const changed=state?.mode!==s.mode||state?.reading!==s.reading||state?.topology!==s.topology;state=s;phase=p;if(!layout||changed)rebuild();invalidate();},setActive(v){active=!!v;controls.enabled=active;if(!active){cancelAnimationFrame(frame);frame=0;}else invalidate();},fit,dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);ro.disconnect();document.removeEventListener('visibilitychange',visibility);renderer.domElement.removeEventListener('webglcontextlost',lost);controls.dispose();clearLayout();scopeModel?.owned.forEach(resource=>resource.dispose());scopeModel=null;plcModel?.resources.forEach(resource=>resource.dispose());plcModel=null;unoModel?.resources.forEach(resource=>resource.dispose());unoModel=null;rh25Model?.dispose();rh25Model=null;moxaModel?.dispose();moxaModel=null;generatorModel?.resources.forEach(resource=>resource.dispose());generatorModel=null;dellModel?.dispose();dellModel=null;delete container.dataset.scopeModel;delete container.dataset.plcModel;delete container.dataset.unoModel;delete container.dataset.rh25Model;delete container.dataset.moxaModel;delete container.dataset.generatorModel;delete container.dataset.dellModel;delete container.dataset.wiresVisible;for(const lease of leases.values())lease.release();toolbar.remove();renderer.dispose();renderer.domElement.remove();container.dataset.loaded='false';}};
+ return {paintStatic(){cancelAnimationFrame(frame);frame=0;render(true);},update(s,p=null){const changed=state?.mode!==s.mode||state?.reading!==s.reading||state?.topology!==s.topology;state=s;phase=p;if(!layout||changed)rebuild();invalidate();},setActive(v){active=!!v;controls.enabled=active;if(!active){cancelAnimationFrame(frame);frame=0;}else invalidate();},fit,dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);ro.disconnect();document.removeEventListener('visibilitychange',visibility);renderer.domElement.removeEventListener('webglcontextlost',lost);controls.dispose();clearLayout();scopeModel?.owned.forEach(resource=>resource.dispose());scopeModel=null;plcModel?.resources.forEach(resource=>resource.dispose());plcModel=null;unoModel?.resources.forEach(resource=>resource.dispose());unoModel=null;rh25Model?.dispose();rh25Model=null;moxaModel?.dispose();moxaModel=null;generatorModel?.resources.forEach(resource=>resource.dispose());generatorModel=null;dellModel?.dispose();dellModel=null;sfpModel?.dispose();sfpModel=null;delete container.dataset.scopeModel;delete container.dataset.plcModel;delete container.dataset.unoModel;delete container.dataset.rh25Model;delete container.dataset.moxaModel;delete container.dataset.generatorModel;delete container.dataset.dellModel;delete container.dataset.sfpModel;delete container.dataset.wiresVisible;for(const lease of leases.values())lease.release();toolbar.remove();renderer.dispose();renderer.domElement.remove();container.dataset.loaded='false';}};
 }
 

@@ -1,0 +1,7 @@
+# P39: distinguish a copper SFP's two ends
+
+The UDP demonstration already distinguishes supported copper SFP/RJ45 from the WIF management port and from optical media. An original, detached comparison now shows a named Finisar FCLF8522P2BTL specimen. Its [RJ45-angle photo](https://i.ebayimg.com/images/g/7bMAAOSwvGRhu5pl/s-l1200.jpg) and [host end](https://i.ebayimg.com/images/g/84AAAOSw2xhhu5po/s-l1200.jpg) are from the same unit; its top label was checked against the [Finisar Fig. 2 drawing](https://andovercg.com/datasheets/finisar-FCLF8522P2BTL.pdf#page=6). Narrow host body, two-tone seams, recessed keyed RJ45, fixed metal bail with yellow bands and recessed PCB tongue are rendered without photo assets, barcodes, contact numbering or PCB documentation.
+
+This is a comparison, not verification that this Finisar SKU is supported by NovaCor Light. It is not positioned inside an RTDS cage or connected to either endpoint. Keep direct/switch modes, address checks, logical endpoints and synthetic events unchanged. Focus on the RJ45 end or host tail; the same canvas hides wires and pauses the example, then returns to the unchanged exercise. Photos and the manufacturer drawing remain reachable when WebGL is unavailable.
+
+Acceptance: measured envelope and genuine recess unit test, 1280px/390px real-browser photo comparison of both angles, routing and idle/counter/fallback behavior, prior Dell/Moxa and UDP regression. Public rollout only after exact successful Pages release.
