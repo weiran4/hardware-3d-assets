@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {publishedModels} from './rtds-models.js';
+import {buildX2BoardExterior} from './rtds-gtnet-x2-board-photo.js';
 import {buildRex640Exterior} from './rtds-gtnet-x2-rex640.js';
 import {buildSel421Exterior} from './rtds-gtnet-x2-sel421.js';
 import {buildSel2730m} from './rtds-gtnet-x2-sel2730m.js';
@@ -20,7 +21,7 @@ export async function createX2Scene(container,project){
  scene.add(exterior);
  const switchSpecimen=buildGs316v3(r=>{exteriorResources.add(r);return r;});
  switchSpecimen.visible=false;scene.add(switchSpecimen);
- let rexCloseup=false,rexSpecimen=null,closeup=false,gsFront=false,sel2730View=null,prpSpecimen=null,switches={},anchors={},cables=[],state=null,phase=null,layout=0,signature='',active=true,disposed=false,frame=0,frames=0;
+ let boardCloseup=false,boardSpecimen=null,rexCloseup=false,rexSpecimen=null,closeup=false,gsFront=false,sel2730View=null,prpSpecimen=null,switches={},anchors={},cables=[],state=null,phase=null,layout=0,signature='',active=true,disposed=false,frame=0,frames=0;
  container.append(renderer.domElement);const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=false;controls.enablePan=false;controls.minDistance=.3;controls.maxDistance=12;controls.addEventListener('change',invalidate);
  function own(x){owned.add(x);return x;}
  function box(parent,size,pos,color){const m=new THREE.Mesh(own(new THREE.BoxGeometry(...size)),own(new THREE.MeshStandardMaterial({color,roughness:.62})));m.position.fromArray(pos);parent.add(m);return m;}
@@ -58,9 +59,10 @@ export async function createX2Scene(container,project){
  clearLayout();layout=1;
  const model=template.clone(true);model.scale.setScalar(.6);model.rotation.y=Math.PI;model.position.set(-.44,.2,0);group.add(model);
  anchors['N.GT1']=find(model,'gt1');anchors['N.GT2']=find(model,'gt2');label('NovaCor 2.0',[-.44,.34,.06],.3);
- const x=new THREE.Group();x.position.set(0,.2,0);group.add(x);box(x,[.26,.12,.09],[0,0,0],0xc4d0d6);box(x,[.25,.108,.006],[0,0,.05],0x284b5a);
+ const x=new THREE.Group();x.position.set(0,.2,0);group.add(x);const mapPanel=new THREE.Mesh(own(new THREE.PlaneGeometry(.25,.112)),own(new THREE.MeshBasicMaterial({color:0xdbe7ed})));
+ mapPanel.position.z=.053;x.add(mapPanel);
  for(const [key,pos,col] of [['GT_A',[-.09,.028,.058],colors.gt],['LAN_A',[-.03,.028,.058],colors.ethernet],['GT_B',[.03,-.028,.058],colors.gt],['LAN_B',[.09,-.028,.058],colors.ethernet]])port(x,'X.'+key,pos,col);
- label('GTNETx2 · A / B',[0,.30,.06],.32);
+ label('GTNETx2  ·  LOGICAL',[0,.30,.06],.32);
  addSwitch('S_A',[-.20,-.10,0]);addSwitch('S_B',[.20,-.10,0]);updateSwitches(state.switchPhoto);
  const ied=new THREE.Group();ied.position.set(.56,.12,0);group.add(ied);box(ied,[.19,.037,.018],[0,-.085,.056],0x99b5bf);
  port(ied,'IED.A',[-.05,-.085,.07],colors.ethernet);port(ied,'IED.B',[.05,-.085,.07],colors.ethernet);
@@ -73,26 +75,36 @@ export async function createX2Scene(container,project){
   container.dataset.iedAnchors=JSON.stringify(Object.fromEntries(['IED.A','IED.B'].map(k=>[k,world(k).toArray().map(n=>Number(n.toFixed(9)))])));
  }
  function render(force=false){frame=0;if(disposed||(!active&&!force)||document.hidden||!state||!container.clientWidth||!container.clientHeight)return;buildWires();for(const c of cables){const on=!!state.enabled[c.network];c.mesh.material.opacity=on?1:.24;c.mesh.material.transparent=!on;c.dot.visible=on&&Number.isFinite(phase)&&(state.prp?c.signal!==3:(c.signal===Math.floor(phase)||(c.returnPath&&Math.floor(phase)===2)));if(c.dot.visible){const f=((phase%1)+1)%1;c.dot.position.copy(c.curve.getPoint((c.reverse||(c.returnPath&&Math.floor(phase)===2))?1-f:f));}}
-  renderer.render(scene,camera);const points={};for(const key of Object.keys(anchors)){const v=world(key).project(camera);points[key]={x:(v.x*.5+.5)*container.clientWidth,y:(.5-v.y*.5)*container.clientHeight,visible:!rexCloseup&&!closeup&&!gsFront&&!sel2730View&&Math.abs(v.x)<1&&Math.abs(v.y)<1&&v.z>-1&&v.z<1};}
+  renderer.render(scene,camera);const points={};for(const key of Object.keys(anchors)){const v=world(key).project(camera);points[key]={x:(v.x*.5+.5)*container.clientWidth,y:(.5-v.y*.5)*container.clientHeight,visible:!boardCloseup&&!rexCloseup&&!closeup&&!gsFront&&!sel2730View&&Math.abs(v.x)<1&&Math.abs(v.y)<1&&v.z>-1&&v.z<1};}
   if(exterior.visible&&!closeup){
    const v=exterior.localToWorld(new THREE.Vector3(0,-.024,.006)).project(camera);
    points.sel421Caption={x:(v.x*.5+.5)*container.clientWidth,y:(.5-v.y*.5)*container.clientHeight,visible:Math.abs(v.x)<1&&Math.abs(v.y)<1};
   }
-  project(points);container.dataset.x2View=(rexCloseup?'rex640-abb-terminal-side':sel2730View)|| (gsFront?'gs316-front':closeup?'sel421-front':'wiring');container.dataset.renderedWires=wireGroup.visible?String(cables.length):'0';container.dataset.loaded='true';container.dataset.frames=String(++frames);container.dataset.triangles=String(renderer.info.render.triangles);
+  project(points);container.dataset.x2View=(boardCloseup?'gtnetx2-component-side':rexCloseup?'rex640-abb-terminal-side':sel2730View)|| (gsFront?'gs316-front':closeup?'sel421-front':'wiring');container.dataset.renderedWires=wireGroup.visible?String(cables.length):'0';container.dataset.loaded='true';container.dataset.frames=String(++frames);container.dataset.triangles=String(renderer.info.render.triangles);
  }
  function invalidate(){if(!disposed&&active&&!document.hidden&&!frame)frame=requestAnimationFrame(()=>render());}
  function fit(){
   if(state?.prp)rexCloseup=closeup=false;else sel2730View=null;
   if(!state?.switchPhoto)gsFront=false;
   const showExterior=!!state&&!state.prp;
-  wireGroup.visible=group.visible=!rexCloseup&&!closeup&&!gsFront&&!sel2730View;
+  wireGroup.visible=group.visible=!boardCloseup&&!rexCloseup&&!closeup&&!gsFront&&!sel2730View;
+  if(boardSpecimen)boardSpecimen.visible=boardCloseup;
   if(rexSpecimen)rexSpecimen.visible=rexCloseup;
   if(prpSpecimen)prpSpecimen.visible=!!sel2730View;
-  exterior.visible=showExterior&&!gsFront&&!rexCloseup;switchSpecimen.visible=gsFront;
+  exterior.visible=showExterior&&!gsFront&&!rexCloseup&&!boardCloseup;switchSpecimen.visible=gsFront;
   container.dataset.sel421=exterior.visible?(closeup?'closeup':'overview'):'hidden';
   container.dataset.modelCount=showExterior?'6':'5';
   exterior.position.set(closeup?0:.05,closeup?0:-.592,0);
   exterior.scale.setScalar(closeup?1:1.32);
+  if(boardCloseup){
+   camera.fov=22;camera.updateProjectionMatrix();
+   const distance=Math.max(.295,.378/Math.max(.3,camera.aspect))/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));
+   controls.target.set(0,0,.002);
+   camera.position.set(-distance*.028,distance*.09,distance);
+   controls.minAzimuthAngle=-.51;controls.maxAzimuthAngle=.52;
+   controls.minPolarAngle=1.13;controls.maxPolarAngle=1.79;
+   controls.update();invalidate();return;
+  }
   if(rexCloseup){
    camera.fov=22;camera.updateProjectionMatrix();
    const distance=Math.max(.259,.55/Math.max(.3,camera.aspect))/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));
@@ -140,7 +152,9 @@ export async function createX2Scene(container,project){
  const lost=e=>{e.preventDefault();active=false;cancelAnimationFrame(frame);frame=0;container.dataset.loaded='false';container.dispatchEvent(new CustomEvent('x2-scene-error'));};renderer.domElement.addEventListener('webglcontextlost',lost);
  // A single static readiness frame is independent of stale intersection delivery.
  // It does not start animation, and is requested only for the selected lesson.
- return {paintStatic(){cancelAnimationFrame(frame);frame=0;render(true);},update(s,p=null){const photoChanged=state?.switchPhoto!==s.switchPhoto,modeChanged=state?.prp!==s.prp;state=s;phase=p;if(!layout)rebuild();else if(photoChanged||modeChanged){if(photoChanged)updateSwitches(s.switchPhoto);fit();}invalidate();},showSpecimen(value){rexCloseup=value==='rex640'&&!state?.prp;
+ return {paintStatic(){cancelAnimationFrame(frame);frame=0;render(true);},update(s,p=null){const photoChanged=state?.switchPhoto!==s.switchPhoto,modeChanged=state?.prp!==s.prp;state=s;phase=p;if(!layout)rebuild();else if(photoChanged||modeChanged){if(photoChanged)updateSwitches(s.switchPhoto);fit();}invalidate();},showSpecimen(value){boardCloseup=value==='board';
+   if(boardCloseup&&!boardSpecimen){boardSpecimen=buildX2BoardExterior(r=>{exteriorResources.add(r);return r;});scene.add(boardSpecimen);}
+   rexCloseup=value==='rex640'&&!state?.prp;
    if(rexCloseup&&!rexSpecimen){rexSpecimen=buildRex640Exterior(r=>{exteriorResources.add(r);return r;});scene.add(rexSpecimen);}
    closeup=value==='sel421'&&!state?.prp;gsFront=value==='gs316'&&!!state?.switchPhoto;
    sel2730View=state?.prp&&['sel2730m-front','sel2730m-rear'].includes(value)?value:null;

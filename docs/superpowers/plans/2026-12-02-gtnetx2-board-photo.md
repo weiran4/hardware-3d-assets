@@ -1,0 +1,5 @@
+# P32: distinguish a real GTNETx2 PCB from teaching nodes
+
+- The [RTDS Hardware article](https://knowledge.rtds.com/hc/en-us/articles/360046395373-Real-Time-Simulation-Hardware) identifies the [717 × 566 component-side photo](https://knowledge.rtds.com/hc/article_attachments/360065595773) as GTNETx2. Its blue outline, two large package groups, bracket, backplane connector, and four visibly alternating metal modules are sufficient for this viewing side only. Do not copy addresses, barcode, image pixels, trace routing, or infer reverse-side geometry, dimensions, port numbers, protocol, or option.
+- Add an original detached PCB view beside the P32 lesson, available in normal and PRP. Replace the fake 3D equipment box in the overview with an explicit two-dimensional logic node; leave all wire anchors and routing unchanged. No changes to previously validated models.
+- Write geometry and real-browser regression tests. Compare label-free desktop/mobile render against manufacturer photo; require unit/build/browser gates, non-force main update and exact public CI plus anonymous live-byte verification.
