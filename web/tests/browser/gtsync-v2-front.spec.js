@@ -1,0 +1,46 @@
+import {test,expect} from '@playwright/test';
+import {mkdir} from 'node:fs/promises';
+for(const width of [1280,390])test('P33 GTSYNC V2 front follows the photo without changing the links '+width,async({page})=>{
+ test.setTimeout(90000);await page.setViewportSize({width,height:950});await page.goto('./#rtds-presentation-33');
+ const host=page.locator('.gtsync-bench'),stage=host.locator('.sync-stage'),preview=host.locator('.sync-v2-exterior'),show=preview.getByRole('button',{name:'看 GTSYNC V2 实物正面'}),back=preview.getByRole('button',{name:'返回接线全景'}),play=host.locator('[data-sync-play]');
+ await stage.scrollIntoViewIfNeeded();await expect(stage).toHaveAttribute('data-loaded','true');
+ await host.locator('[data-sync-event="acquire"]').click();await expect(host).toHaveAttribute('data-status','locked');
+ const links=await stage.getAttribute('data-links');
+ const a=await stage.getAttribute('data-anchor-count');
+ await show.focus();await page.keyboard.press('Enter');
+ await expect(stage).toHaveAttribute('data-gtsync-v2-view','front');
+ await expect(stage).toHaveAttribute('data-wires-visible','false');
+ await expect(stage).toHaveAccessibleName(/GTSYNC V2.*正面.*不接线/);
+ await expect(back).toBeFocused();await expect(play).toBeDisabled();
+ await expect(host).toHaveAttribute('data-playing','false');await expect(host).toHaveAttribute('data-status','locked');
+ await expect(stage).toHaveAttribute('data-links',links);
+ await expect(stage).toHaveAttribute('data-anchor-count',a);
+ await expect.poll(async()=>Number(await stage.getAttribute('data-triangles'))).toBeGreaterThan(1500);
+ if(process.env.SYNC_QA_DIR){await mkdir(process.env.SYNC_QA_DIR,{recursive:true});await stage.locator('canvas').screenshot({path:process.env.SYNC_QA_DIR+'/gtsync-front-'+width+'.png'});}
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ const detail=preview.getByRole('button',{name:'放大时序和 GT 接口'});
+ await detail.click();await expect(back).toBeFocused();
+ await expect(stage).toHaveAttribute('data-gtsync-v2-view','ports');
+ await expect(stage).toHaveAttribute('data-wires-visible','false');
+ await expect(stage).toHaveAccessibleName(/GTSYNC V2.*接口.*不接线/);
+ await expect(stage).toHaveAttribute('data-links',links);
+ if(process.env.SYNC_QA_DIR)await stage.locator('canvas').screenshot({path:process.env.SYNC_QA_DIR+'/gtsync-ports-'+width+'.png'});
+ await back.click();await expect(detail).toBeFocused();
+ await expect(stage).toHaveAttribute('data-wires-visible','true');
+ await expect(play).toBeEnabled();await expect(host).toHaveAttribute('data-playing','false');
+ await host.locator('[data-sync="source"]').selectOption('ptp');
+ await host.getByRole('button',{name:'看 SEL-2488 正面'}).click();
+ await expect(stage).toHaveAttribute('data-sel2488','front');
+ await show.click();await expect(stage).toHaveAttribute('data-gtsync-v2-view','front');
+ await expect(stage).toHaveAttribute('data-sel2488','overview');
+ await stage.locator('canvas').evaluate(c=>c.dispatchEvent(new Event('webglcontextlost',{cancelable:true})));
+ await expect(show).toBeDisabled();await expect(back).toBeHidden();
+});
+test('official front photo remains available when WebGL is not supported',async({page})=>{
+ await page.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(n,...a){return /webgl/.test(n)?null:get.call(this,n,...a);};});
+ await page.goto('./#rtds-presentation-33');
+ const panel=page.locator('.sync-v2-exterior');
+ await expect(panel.getByRole('link',{name:'RTDS 原厂正面实拍'})).toHaveAttribute('href',/42981902187031$/);
+ await expect(panel.getByRole('button',{name:'看 GTSYNC V2 实物正面'})).toBeDisabled();
+ await expect(panel).toContainText('不展示背板');
+});

@@ -1,0 +1,20 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {Box3,Vector3} from 'three';
+import {createGtsyncV2Front,GTSYNC_V2_FRONT_PHOTO} from '../src/rtds-gtsync-v2-front.js';
+test('GTSYNC V2 front shows observed timing ports and isolated host GT',()=>{
+ const {group,dispose}=createGtsyncV2Front();
+ const n=name=>group.getObjectByName(name);
+ const x=name=>n(name).position.x;
+ const size=new Box3().setFromObject(group).getSize(new Vector3());
+ assert.ok(size.x>475&&size.x<490);
+ assert.ok(size.y>=44&&size.y<50);
+ assert.equal(n('front-cut-metal').geometry.parameters.shapes.holes.length,13);
+ assert.equal(n('rack-ear-left').geometry.parameters.shapes.holes.length,2);
+ assert.deepEqual(group.getObjectsByProperty('name','visible-st-timing-collar').length,5);
+ assert.ok(x('bnc-in')>x('bnc-out')&&x('capped-dedicated-gt')>x('sfp-cage'));
+ assert.ok(n('ethernet-upper-well').position.y>n('ethernet-lower-well').position.y);
+ assert.equal(group.getObjectByName('rear-panel'),undefined);
+ assert.match(GTSYNC_V2_FRONT_PHOTO,/42981902187031$/);
+ dispose();
+});
