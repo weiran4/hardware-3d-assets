@@ -1,0 +1,36 @@
+import {test,expect} from '@playwright/test';
+for(const width of [1280,390])test(`P32 REX640 photo specimen ${width}`,async({page})=>{
+ test.setTimeout(65000);
+ await page.setViewportSize({width,height:960});
+ await page.goto('./#rtds-presentation-32');
+ const root=page.locator('#rtds-chapter-5b'),stage=root.locator('.network-stage');
+ const focus=root.locator('[data-x2-rex640-focus]'), back=root.locator('[data-sel421-reset]'), play=root.locator('#gtnet-x2-play');
+ await expect(stage).toHaveAttribute('data-loaded','true');
+ await expect(root.locator('[data-x2-rex640-photo]')).toHaveAttribute('href',/#page=43$/);
+ const anchors=await stage.getAttribute('data-ied-anchors');
+ await play.click();
+ await focus.focus();await page.keyboard.press('Enter');
+ await expect(back).toBeFocused();
+ await expect(stage).toHaveAttribute('data-x2-view','rex640-abb-terminal-side');
+ await expect(stage).toHaveAttribute('data-rendered-wires','0');
+ await expect(stage.locator('.network-labels')).toBeHidden();
+ await expect(root).toHaveAttribute('data-playing','false');
+ await expect(play).toBeDisabled();
+ await stage.screenshot({path:`screenshots/P32-ABB-REX640-${width}.png`});
+ await back.click();await expect(focus).toBeFocused();
+ await expect(stage).toHaveAttribute('data-x2-view','wiring');
+ await expect(stage).toHaveAttribute('data-ied-anchors',anchors);
+ await focus.click();
+ await root.locator('[data-gtnet-x2-example=prp]').click();
+ await stage.scrollIntoViewIfNeeded();
+ await expect(stage).toHaveAttribute('data-x2-view','wiring');
+ await expect(focus).toBeHidden();
+});
+test('P32 keeps ABB evidence reachable on WebGL failure',async({page})=>{
+ await page.addInitScript(()=>{const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...p){return /webgl/.test(t)?null:original.call(this,t,...p)};});
+ await page.goto('./#rtds-presentation-32');
+ const root=page.locator('#rtds-chapter-5b');
+ await expect(root.locator('[data-x2-rex640-focus]')).toBeDisabled();
+ await expect(root.locator('[data-x2-rex640-photo]')).toBeVisible();
+ await expect(root.locator('#gtnet-x2-result')).toHaveAttribute('data-status','match');
+});
