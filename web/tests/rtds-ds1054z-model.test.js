@@ -20,3 +20,16 @@ test('GTAO scope uses recognizable DS1054Z geometry and a single coaxial measure
  assert.ok(signal.distanceTo(shield)<.007);
  assert.equal(group.children.filter(o=>o.name.startsWith('knob-')).length,6);
 });
+
+test('DS1054Z rear is a photographed exterior separate from the four front channel anchors',()=>{
+ const {group,signal,shield,owned}=scene.createDS1054Z();
+ const rear=group.getObjectByName('ds1054z-photographed-rear');
+ assert.ok(rear);
+ for(const name of ['folded-carry-handle','raised-housing-rib','aux-coax','recessed-lan','recessed-iec'])assert.ok(rear.getObjectByName(name),name);
+ assert.ok(rear.getObjectByName('aux-coax').position.x < 0);
+ assert.ok(rear.getObjectByName('recessed-lan').position.x > 0);
+ assert.ok(rear.getObjectByName('recessed-iec').position.y < 0);
+ assert.ok(rear.rotation.y > 3);
+ assert.ok(signal.z>0&&shield.z>0);
+ owned.forEach(object=>object.dispose());
+});

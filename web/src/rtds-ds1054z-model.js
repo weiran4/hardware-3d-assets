@@ -3,6 +3,7 @@ import * as THREE from 'three';
 // Original geometry, based on exact-model DS1054Z photos (no photo texture).
 // Millimetre front coordinates: +X right, +Y up, +Z out of the panel.
 export const ds1054zPhoto='https://eleshop.eu/rigol-ds1054z.html';
+export const ds1054zRearPhoto='https://commons.wikimedia.org/wiki/File:Rigol_DS1054Z_Oscilloscope_Teardown_PCB_(15354543780).jpg';
 export const ds1054zDatasheet='https://www.rigol.com/dam/global/downloads/brochures/en/data-sheet/oscilloscopes/DS1000Z_DataSheet_EN.pdf';
 const S=.00078;
 const v=(x,y,z)=>new THREE.Vector3(x*S,y*S,z*S);
@@ -35,8 +36,8 @@ export function createDS1054Z(){
 
  // Molded two-tone enclosure. Deep edge cheeks, stepped front perimeter and
  // two deployable support feet are separate silhouette geometry.
- chamfer(-2,2,289,137,9,-109,-9,3,charcoal,group,'rear-shell');
- chamfer(0,3,305,142,9,-99,-15,2,charcoal,group,'outer-wrap');
+ chamfer(-2,2,289,137,9,-89,-9,3,charcoal,group,'rear-shell');
+ chamfer(0,3,305,142,9,-84,-15,2,charcoal,group,'outer-wrap');
  for(const side of [-1,1]){
   const cheek=box(5,71,71,side*151,-15,-49,vent);
   cheek.rotation.z=side*.018;
@@ -46,6 +47,50 @@ export function createDS1054Z(){
  slab([[-144,73],[-154,63],[-154,-64],[-145,-73],[144,-73],[153,-63],[153,62],[143,73]],-17,-1,2.5,ivory,group,'chamfered-front-fascia');
  slab([[-144,70],[-151,61],[-151,-62],[-144,-70],[137,-70],[147,-60],[150,54],[141,69]],-2,2,1.2,pale,group,'main-face');
  slab([[11,-41],[24,-36],[150,-36],[150,-62],[140,-68],[39,-68],[23,-55]],.8,3.4,.45,inset,group,'offset-lower-bnc-bay');
+
+ // Rear coordinates face the photograph, so +X is the viewer's right there.
+ const rear=new THREE.Group();rear.name='ds1054z-photographed-rear';rear.rotation.y=Math.PI;
+ rear.position.z=-88*S;group.add(rear);
+ const shell=material(0x777365),rib=material(0x837e6e),valley=material(0x575447);
+ const rearRib=(points)=>{
+  const path=points.map(([x,y])=>v(x,y,12.3));path.push(path[0].clone());
+  const curve=new THREE.CurvePath();for(let i=1;i<path.length;i++)curve.add(new THREE.LineCurve3(path[i-1],path[i]));
+  add(new THREE.TubeGeometry(curve,140,.72*S,7,true),shell,rear,'inner-molded-rib');
+ };
+ const rearSlab=(points,a,b,c,m,name)=>slab(points,a,b,c,m,rear,name);
+ chamfer(0,-1,299,143,8,-7,6,2,shell,rear,'molded-rear-skin');
+ // The wide X-shaped pressing stands proud of the connector bays.
+ rearSlab([[-138,25],[-98,28],[-67,17],[90,17],[105,28],[138,29],[98,5],[95,-23],[126,-54],[84,-54],[66,-43],[-51,-43],[-67,-55],[-124,-55],[-98,-24],[-97,5]],4,12,2.3,rib,'raised-housing-rib');
+ rearRib([[-131,23],[-99,23],[-70,13],[90,13],[109,23],[131,23],[94,2],[90,-24],[118,-50],[85,-50],[66,-39],[-51,-39],[-68,-50],[-115,-50],[-92,-23],[-93,3]]);
+ rearSlab([[-151,59],[-142,70],[143,70],[151,57],[151,34],[122,30],[95,15],[-87,15],[-109,31],[-151,34]],3,13,3,shell,'stepped-handle-shoulder');
+ // Dark gap and ledge behind the folded hinged arms, not a painted handle.
+ chamfer(0,34,165,25,6,12,14,.7,valley,rear,'handle-pocket');
+ rearSlab([[-80,64],[-55,64],[-55,46],[-51,43],[52,43],[55,46],[53,64],[78,64],[85,45],[85,25],[78,21],[65,21],[58,26],[-59,26],[-65,21],[-79,21],[-84,26],[-84,44]],13,21,1.1,rib,'folded-carry-handle');
+ for(const x of [-108,108]){
+  chamfer(x,-68,28,13,2,0,8,.6,rib,rear,'rear-foot-shoulder');
+  chamfer(x,-75,24,14,2,1,9,.8,valley,rear,'rear-foot-pad');
+ }
+ const bay=(name,x,y)=>{const o=new THREE.Group();o.name=name;o.position.copy(v(x,y,0));rear.add(o);return o;};
+ const aux=bay('aux-coax',-132,-15);
+ cylinder(0,0,7,5.1,5.1,2,black,aux);
+ const lathe=[[4.5,0],[4.5,4.7],[4,5.2],[2.7,5.2],[2.7,1.7]].map(([r,z])=>new THREE.Vector2(r*S,z*S));
+ const auxShell=add(new THREE.LatheGeometry(lathe,24),silver,aux);auxShell.rotation.x=Math.PI/2;auxShell.position.z=7.5*S;
+ cylinder(0,0,10,2.5,2.5,.65,dielectric,aux);
+ cylinder(0,0,10.7,.65,.65,.3,black,aux);
+ const lan=bay('recessed-lan',124,9);
+ chamfer(0,0,19,17,1,5.6,7.8,.35,valley,lan);
+ for(const x of [-6.45,6.45])box(1.2,12,2, x,0,8.35,steel,lan);
+ for(const y of [-5.35,5.35])box(12,1,2,0,y,8.35,steel,lan);
+ box(11,9.1,.85,0,0,7.6,black,lan);
+ box(4.6,2,.5,0,-4.4,9,black,lan);
+ for(let i=0;i<8;i++)box(.55,2.5,.25,-3.15+i*.9,3.2,9,brass,lan);
+ const iec=bay('recessed-iec',126,-38);
+ chamfer(0,0,29,26,3,6.1,8.2,.6,vent,iec);
+ slab([[-9,8],[9,8],[11,4],[11,-4],[-11,-4],[-11,4]],8,8.9,.15,black,iec);
+ for(const [x,y] of [[-5,-.5],[0,3.7],[5,-.5]])box(.95,2.2,.7,x,y,9.1,steel,iec);
+ chamfer(0,-8.6,16,3.5,.5,8,9.3,.25,charcoal,iec);
+ chamfer(75,-54,18,10,2,11,12.6,.5,rib,rear,'lock-recess-rim');
+ chamfer(75,-54,7,2.4,.7,12,13,.25,black,rear,'lock-recess-opening');
 
  // Recessed left display, side softkey banks and lower power/USB pocket.
  chamfer(-55,13,170,109,4,1,5,1,inset,group,'screen-pocket');

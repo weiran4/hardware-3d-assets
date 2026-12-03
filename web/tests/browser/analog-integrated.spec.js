@@ -5,7 +5,7 @@ for(const width of [1200,390])test(`Integrated analog courses ${width}`,async({p
  await page.setViewportSize({width,height:900});await page.goto('./#rtds-presentation-8');const scope=page.locator('#rtds-gtao-scope');await expect(scope).toBeVisible();await expect(scope.locator('.gs-stage')).toHaveAttribute('data-loaded','true');await expect(scope.locator('.gs-stage')).toHaveAttribute('data-scope-model','rigol-ds1054z');await expect(scope.locator('.gs-stage')).toHaveAttribute('data-coax-ports','4');await scope.locator('[data-wire="normal"]').click();await expect(scope.locator('output')).toContainText('5.00 V');await scope.locator('[data-action="play"]').click();await expect(scope.locator('.gtao-scope')).toHaveAttribute('data-playing','true');await scope.locator('.gs-stage').scrollIntoViewIfNeeded();await mkdir('screenshots',{recursive:true});await scope.screenshot({path:`screenshots/analog-scope-${width}.png`});
  await page.evaluate(()=>location.hash='#rtds-presentation-10');const ai=page.locator('#rtds-analog-input');await expect(ai).toBeVisible();await expect(scope).toBeHidden();await expect(scope.locator('.gtao-scope')).toHaveAttribute('data-playing','false');await expect(ai.locator('.gtai-stage')).toHaveAttribute('data-loaded','true');await ai.locator('[data-example="correct"]').click();await ai.locator('[data-act="power"]').click();await ai.locator('[data-act="play"]').click();await expect(ai).toHaveAttribute('data-playing','true');await ai.locator('.gtai-stage').scrollIntoViewIfNeeded();await ai.screenshot({path:`screenshots/analog-input-${width}.png`});await page.goBack();await expect(scope).toBeVisible();await expect(ai).toBeHidden();await expect(ai).toHaveAttribute('data-playing','false');await page.goForward();await expect(ai).toBeVisible();await page.evaluate(()=>location.hash='#rtds-presentation-20');await expect(ai).toBeHidden();await expect(page.locator('#rtds-hv-panel')).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
-for(const width of [1200,390])test(`DS1054Z front inspection preserves the connected CH1 at ${width}`,async({page})=>{
+for(const width of [1200,390])test(`DS1054Z front and rear inspection preserves the connected CH1 at ${width}`,async({page})=>{
  test.setTimeout(60000);
  await page.setViewportSize({width,height:900});
  await page.goto('./#rtds-presentation-8');
@@ -19,7 +19,12 @@ for(const width of [1200,390])test(`DS1054Z front inspection preserves the conne
  await expect(view).toHaveAttribute('aria-pressed','true');
  await expect(scope.getByRole('link',{name:'实物照片',exact:true})).toHaveAttribute('href','https://eleshop.eu/rigol-ds1054z.html');
  await mkdir('screenshots',{recursive:true});await stage.screenshot({path:`screenshots/ds1054z-closeup-${width}.png`});
- await view.click();await expect(stage).toHaveAttribute('data-scope-view','bench');
+ const rear=scope.locator('[data-action="rear"]');
+ await rear.click();await expect(stage).toHaveAttribute('data-scope-view','rear');
+ await expect(rear).toHaveAttribute('aria-pressed','true');
+ await expect(scope.getByRole('link',{name:'背板实物照'})).toHaveAttribute('href',/15354543780/);
+ await stage.screenshot({path:`screenshots/ds1054z-rear-${width}.png`});
+ await rear.click();await expect(stage).toHaveAttribute('data-scope-view','bench');
  await expect(stage).toHaveAttribute('data-wires','normal');
  await expect(scope.locator('output')).toContainText('5.00 V');
 });
