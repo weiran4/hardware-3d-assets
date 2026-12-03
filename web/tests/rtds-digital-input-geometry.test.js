@@ -138,3 +138,14 @@ test('P13 wet mode renders exact Siemens DC/DC/DC exterior rather than generic c
  assert.equal(plc.visible,false);
  a.dispose();
 });
+
+test('the 2966265 shoe and five screw openings follow the photographed stepped edges',()=>{
+ const a=assembly(),r=a.devices.relay;
+ assert.equal(r.userData.sku,'2966265');
+ const terraces=r.children.filter(x=>x.name.endsWith('-screw-terrace'));
+ assert.equal(terraces.length,5);
+ for(const t of terraces){assert.ok(t.getObjectByName('edge-screw-well'));assert.ok(t.getObjectByName('edge-wire-entry'));}
+ assert.ok(r.getObjectByName('bent-din-spring'));
+ assert.ok(r.getObjectByName('yellow-edge-led'));
+ a.dispose();
+});

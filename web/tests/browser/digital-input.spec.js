@@ -75,3 +75,22 @@ test('P13 shows the photographed Siemens exterior separately from virtual thresh
  await expect(page.locator(id('reference-plc'))).toBeHidden();
  await expect(page.locator(id('reference-relay'))).toBeVisible();
 });
+
+for(const width of [1280,390])test(`GTDI factory relay inspection is isolated and restores the wired bench at ${width}`,async({page})=>{
+ await page.setViewportSize({width,height:880});await open(page,'#rtds-presentation-14');
+ const stage=page.locator(id('scene')),inspect=page.locator(id('view-relay'));
+ await expect(stage).toHaveAttribute('data-loaded','true');
+ await page.locator(id('example-correct')).click();await page.locator(id('power')).click();
+ await expect(page.locator(id('raw'))).toHaveText('1');
+ await inspect.click();await expect(inspect).toHaveAttribute('aria-pressed','true');
+ await expect(stage).toHaveAttribute('data-view','relay');
+ await expect(page.locator('#digital-pin-out')).toBeHidden();
+ await expect(page.locator(id('relay-photo'))).toHaveAttribute('href',/27958/);
+ await mkdir('screenshots',{recursive:true});await stage.screenshot({path:`screenshots/gtdi-2966265-${width}.png`});
+ await expect(page.locator(id('raw'))).toHaveText('1');
+ await inspect.click();await expect(stage).toHaveAttribute('data-view','front');
+ await expect(page.locator(id('wire-list')+' button')).toHaveCount(4);
+ await page.locator(id('contact')).click();await expect(page.locator(id('raw'))).toHaveText('0');
+ await page.locator(id('reset')).click();await inspect.click();await expect(stage).toHaveAttribute('data-view','relay');
+ await page.locator(id('page13')).click();await expect(stage).toHaveAttribute('data-view','front');await expect(inspect).toBeHidden();
+});

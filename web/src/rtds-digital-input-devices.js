@@ -15,39 +15,49 @@ function phoenixProfile(mesh,name,points,depth,z,m,parent,bevel=.00035,holes=[])
 // Original geometry from the published product silhouettes and connector
 // faces. No manufacturer photography is used as a texture.
 export function placePhoenixDevices(relay,supply,{box,node,mesh,material,cylinder,mark}){
- const caseGrey=material(0xb5bab9),cover=material(0xd0d4d3),seam=material(0x525a5a),bore=material(0x313a39),clip=material(0xa5b0ae,{metalness:.55}),orange=material(0xe17f36),lens=material(0xb4a248);
+ const caseGrey=material(0x9da3a1),cover=material(0xc4cdcc),seam=material(0x525a5a),bore=material(0x313a39),clip=material(0xa5b0ae,{metalness:.55}),orange=material(0xe17f36),lens=material(0xb4a248);
  const profile=(...args)=>phoenixProfile(mesh,...args);
  relay.userData={...phoenixReferences.relay,origin:'original-photo-grounded',mechanicalAccuracy:'visual reference only'};
  // Side-display orientation allows the characteristic deep but only 6.2 mm
  // wide housing to be recognized; this is not a mounting-orientation diagram.
  profile('relay-stepped-shell',[
-  [-.045,-.032],[-.036,-.036],[-.017,-.035],[-.012,-.032],[.016,-.032],[.022,-.036],[.041,-.037],[.046,-.035],
-  [.044,-.027],[.045,-.019],[.039,-.015],[.039,-.009],[.044,-.006],[.044,.004],[.038,.009],[.034,.008],
-  [.031,.009],[.031,.014],[.036,.017],[.036,.027],[.030,.029],[.027,.032],[.027,.037],[.021,.040],
-  [-.029,.040],[-.033,.032],[-.032,.024],[-.036,.023],[-.037,.015],[-.033,.007],[-.038,.004],[-.041,.001],
-  [-.041,-.010],[-.037,-.017],[-.042,-.017],[-.046,-.021]
+  [-.045,-.021],[-.045,-.035],[-.044,-.039],[-.023,-.040],[-.019,-.037],
+  [.019,-.037],[.023,-.040],[.038,-.041],[.041,-.038],[.041,-.027],
+  [.045,-.024],[.045,-.016],[.041,-.013],[.038,-.013],[.041,-.010],
+  [.044,-.007],[.044,.003],[.039,.006],[.034,.006],[.034,.009],
+  [.039,.013],[.039,.024],[.036,.027],[.028,.028],[.029,.034],[.029,.040],
+  [-.031,.040],[-.031,.025],[-.029,.022],[-.035,.022],[-.037,.019],[-.037,.009],
+  [-.034,.004],[-.040,.004],[-.042,.001],[-.042,-.010],[-.039,-.016],
+  [-.044,-.016]
  ],.0051,-.00255,caseGrey,relay,.00055);
- profile('plug-in-relay-insert',[[-.027,.038],[.019,.038],[.021,.035],[.015,.024],[-.026,.024]],.0055,-.00275,cover,relay);
- box([.045,.0006,.0057],[-.005,.0236,0],seam,relay);
- profile('orange-release-latch',[[-.033,.036],[-.026,.036],[-.024,.041],[-.023,.045],[-.025,.046],[-.029,.042],[-.031,.042],[-.034,.044],[-.035,.042]],.0057,-.00285,orange,relay);
- profile('rail-clip',[[-.016,-.032],[.018,-.032],[.016,-.036],[.010,-.039],[-.012,-.039]],.0049,-.00245,clip,relay);
- profile('rail-foot',[[.028,-.028],[.040,-.027],[.041,-.036],[.045,-.038],[.047,-.036],[.047,-.039],[.042,-.040],[.028,-.040]],.0049,-.00245,caseGrey,relay,.0004);
- cylinder(.0016,.00045,[.024,.036,.0032],lens,relay).name='coil-state-lens';
- const rTerm=(key,role,x,y,l)=>{
-  const port=node([x,y,.0039],relay,key);port.userData={role,mapping:'visual terminal group, not mating geometry'};
-  const housing=profile(key+'-shoulder',[[x-.0038,y-.0023],[x+.0038,y-.0023],[x+.0038,y+.0023],[x-.0038,y+.0023]],.001,.0028,cover,relay,.00025,[[x,y,.00155]]);
-  housing.rotation.z=0;
-  cylinder(.0014,.00045,[x,y,.00265],bore,relay);
-  box([.0026,.00038,.0005],[x,y,.00302],clip,relay);
-  mark(l,[x<0?x+.005:x-.005,y-.0043,.0041],[.010,.0035],relay,x<0?'left':'right');
+ profile('plug-in-relay-insert',[[-.020,.039],[.014,.039],[.014,.024],[-.020,.024]],.0056,-.00225,cover,relay);
+ box([.034,.00055,.0007],[-.003,.0236,.00317],seam,relay);
+ profile('orange-release-latch',[[-.033,.038],[-.033,.044],[-.030,.048],[-.028,.048],[-.026,.044],[-.024,.044],[-.022,.046],[-.022,.043],[-.019,.046],[-.016,.050],[-.014,.050],[-.014,.048],[-.016,.044],[-.016,.039]],.0055,-.00275,orange,relay,.00048);
+ profile('bent-din-spring',[[-.019,-.037],[-.013,-.037],[-.012,-.042],[-.009,-.044],[.014,-.044],[.017,-.042],[.019,-.037],[.022,-.038],[.020,-.045],[.016,-.046],[-.011,-.046],[-.016,-.044],[-.017,-.040]],.0055,-.00275,clip,relay,.0004);
+ profile('rail-foot',[[.024,-.036],[.028,-.037],[.028,-.043],[.031,-.045],[.041,-.045],[.044,-.043],[.046,-.038],[.048,-.037],[.049,-.040],[.048,-.045],[.044,-.047],[.030,-.047],[.025,-.045]],.0049,-.00245,caseGrey,relay,.0004);
+ const led=cylinder(.00105,.0013,[.023,.0407,0],lens,relay);led.rotation.x=0;led.name='yellow-edge-led';
+ cylinder(.00105,.00034,[-.023,.022,.0029],orange,relay).name='orange-side-pivot';
+ const rTerm=(key,role,x,y,sign,l)=>{
+  const port=node([x,y-.002,.00365],relay,key);port.userData={role,mapping:'visual terminal group, not mating geometry'};
+  const terrace=node([x,y+.00085,0],relay,key+'-screw-terrace');terrace.rotation.z=-sign*.29;
+  const face=node([0,0,0],terrace);face.rotation.x=-Math.PI/2;
+  profile('edge-screw-well',[[-.0038,-.0026],[.0038,-.0026],[.0038,.0026],[-.0038,.0026]],.0011,-.0002,caseGrey,face,.00018,[[0,0,.0017]]);
+  cylinder(.00148,.00035,[0,0,.00017],bore,face);
+  cylinder(.00116,.00022,[0,0,.00041],clip,face);
+  box([.0018,.00032,.00017],[0,0,.00057],bore,face).rotation.z=.6;
+  const approach=node([-sign*.0027,-.0032,.003],terrace);approach.rotation.z=sign*.35;
+  const slot=box([.004,.0014,.00022],[0,0,0],bore,approach);slot.name='edge-wire-entry';
+  box([.0024,.00043,.00024],[0,0,.00005],clip,approach);
+  mark(l,[x-sign*.0035,y-.006,.00317],[.0085,.0027],relay,sign<0?'left':'right');
   return port;
  };
- const com=rTerm('terminal-11-COM','COM',-.033,.019,'11 COM');
- const no=rTerm('terminal-14-NO','NO',-.037,-.001,'14 NO');
- rTerm('terminal-12-NC','NC',-.042,-.022,'12 NC');
- rTerm('terminal-A2','coil',.031,.025,'A2−');rTerm('terminal-A1','coil',.039,.001,'A1+');
- mark('PLC-RSC 24DC/21AU',[-.024,-.016,.0037],[.057,.0045],relay,'left');
- mark('2966265  |  24 V DC COIL',[-.024,-.022,.0037],[.053,.0032],relay,'left');
+ const com=rTerm('terminal-11-COM','COM',-.033,.021,-1,'11 COM');
+ const no=rTerm('terminal-14-NO','NO',-.038,.003,-1,'14 NO');
+ rTerm('terminal-12-NC','NC',-.042,-.017,-1,'12 NC');
+ rTerm('terminal-A2','coil',.035,.026,1,'A2−');rTerm('terminal-A1','coil',.041,.005,1,'A1+');
+ mark('PHOENIX CONTACT',[-.015,-.023,.00316],[.037,.0039],relay,'left');
+ mark('PLC-RSC 24DC/21AU',[-.014,-.028,.00316],[.035,.0035],relay,'left');
+ mark('ORD. NO. 29 66 265',[-.014,-.033,.00316],[.031,.0032],relay,'left');
 
  const supplyLed=placePhoenixSupplyExterior(supply,{box,mesh,material,cylinder,mark});
  const dx=.0037,dy=.0325;
