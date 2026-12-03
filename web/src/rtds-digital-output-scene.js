@@ -3,6 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {publishedModels} from './rtds-models.js';
 import {createInspectionControls,applyInspectionPose} from './rtds-camera.js';
 import {createOutputAssembly} from './rtds-digital-output-geometry.js';
+import {buildXb5avb3} from './rtds-xb5avb3.js';
 import {createDp832Exterior} from './rtds-gtdo-dp832.js';
 
 export async function createOutputScene(container,onProjection=()=>{}){
@@ -12,7 +13,7 @@ export async function createOutputScene(container,onProjection=()=>{}){
  renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
  renderer.domElement.setAttribute('aria-hidden','true');renderer.domElement.style.touchAction='pan-y';
- let template,assembly,second,specimen,controls,observer,disposed=false,active=true,frame=0,detail=false,closeup=false,frames=0;
+ let template,assembly,second,specimen,lamp,lampView=null,controls,observer,disposed=false,active=true,frame=0,detail=false,closeup=false,frames=0;
  let latestState={page:17,wires:[],power:false,logic:false},latestResult={status:'off',flow:false},latestPhase=null;
  const releaseTemplate=()=>{
   const geometries=new Set(),materials=new Set(),textures=new Set();
@@ -31,7 +32,7 @@ export async function createOutputScene(container,onProjection=()=>{}){
  function running(){return active&&!disposed&&!document.hidden;}
  function applyState(){
   const dual=latestState.page===16&&latestState.secondBank;
-  assembly.group.visible=!closeup;second.group.visible=!!dual&&!closeup;second.update(latestState.secondBank||{},latestResult.secondBank||{},running()?latestPhase:null);
+  assembly.group.visible=!closeup&&!lampView;second.group.visible=!!dual&&!closeup&&!lampView;specimen.group.visible=!lampView;if(lamp)lamp.group.visible=!!lampView;second.update(latestState.secondBank||{},latestResult.secondBank||{},running()?latestPhase:null);
   assembly.update(latestState,latestResult,running()?latestPhase:null);
   setData('bankCount',dual?2:1);setData('externalDeviceCount',dual?4:2);
   setData('bank2WireCount',Object.values(second.cables).filter(c=>c.mesh.visible).length);setData('bank2LoadActive',second.group.userData.loadActive);
@@ -48,7 +49,7 @@ export async function createOutputScene(container,onProjection=()=>{}){
    const world=node.getWorldPosition(new THREE.Vector3()),p=world.clone().project(camera);
    points[name]={world:world.toArray(),x:(p.x*.5+.5)*width,y:(.5-p.y*.5)*height,visible:visible(node)&&width>0&&height>0&&Math.abs(p.x)<=1&&Math.abs(p.y)<=1&&p.z>=-1&&p.z<=1};
   }
-  if(!closeup){
+  if(!closeup&&!lampView){
    const p=specimen.group.localToWorld(new THREE.Vector3(0,-.10,.018)).project(camera);
    points.dp832Caption={x:(p.x*.5+.5)*width,y:(.5-p.y*.5)*height,visible:Math.abs(p.x)<1&&Math.abs(p.y)<1};
   }
@@ -58,7 +59,7 @@ export async function createOutputScene(container,onProjection=()=>{}){
  }
  function resize(){
   if(disposed)return;const width=container.clientWidth,height=container.clientHeight;if(!width||!height)return;
-  renderer.setSize(width,height);const aspect=width/height,span=closeup?Math.max(.22,.300/aspect):latestState.page===16?Math.max(.58,.72/aspect):detail?Math.max(.56,.43/aspect):Math.max(.57,.465/aspect);
+  renderer.setSize(width,height);const aspect=width/height,span=lampView?Math.max(.069,.063/aspect):closeup?Math.max(.22,.300/aspect):latestState.page===16?Math.max(.58,.72/aspect):detail?Math.max(.56,.43/aspect):Math.max(.57,.465/aspect);
   camera.left=-span*aspect/2;camera.right=span*aspect/2;camera.top=span/2;camera.bottom=-span/2;camera.updateProjectionMatrix();invalidate();
  }
  function view(action){
@@ -66,14 +67,20 @@ export async function createOutputScene(container,onProjection=()=>{}){
   if(['in','out','zoomIn','zoomOut'].includes(action)){
    camera.zoom=THREE.MathUtils.clamp(camera.zoom*(['in','zoomIn'].includes(action)?1.2:1/1.2),limits.minZoom,limits.maxZoom);camera.updateProjectionMatrix();invalidate();return;
   }
+  lampView=['xb5-front','xb5-rear'].includes(action)?action:null;
+  if(lampView&&!lamp){lamp=buildXb5avb3();scene.add(lamp.group);}
+  if(lampView)lamp.group.rotation.set(0,lampView==='xb5-rear'?Math.PI:0,lampView==='xb5-rear'?Math.PI:0);
   closeup=action==='dp832';detail=action==='detail';const dual=latestState.page===16;
-  const center=new THREE.Vector3(closeup?0:dual?-.11:detail?.025:0,closeup?0:-.109,closeup?-.029:.024);
+  const center=lampView?new THREE.Vector3():new THREE.Vector3(closeup?0:dual?-.11:detail?.025:0,closeup?0:-.109,closeup?-.029:.024);
   specimen.group.position.set(closeup?0:dual?-.07:.01,closeup?0:-.268,closeup?0:.065);
   specimen.group.rotation.set(0,closeup?0:.045,0);specimen.group.scale.setScalar(closeup?1:.92);
   applyState();
-  controls=applyInspectionPose(camera,controls,center,closeup?new THREE.Vector3(.12,.07,1):new THREE.Vector3(.17,.12,1),1,renderer.domElement,invalidate);
-  Object.assign(controls,limits);controls.enabled=running();
-  setData('view',closeup?'dp832':detail?'detail':'front');setData('dp832',closeup?'closeup':'overview');resize();
+  const viewLimits=lampView?{...limits,minAzimuthAngle:-.60,maxAzimuthAngle:.60,minPolarAngle:.72,maxPolarAngle:1.81}:limits;
+  Object.assign(controls,viewLimits);
+  const dir=lampView?(lampView==='xb5-rear'?new THREE.Vector3(.29,.74,1):new THREE.Vector3(-.41,.29,1)):closeup?new THREE.Vector3(.12,.07,1):new THREE.Vector3(.17,.12,1);
+  controls=applyInspectionPose(camera,controls,center,dir,lampView?.21:1,renderer.domElement,invalidate);
+  Object.assign(controls,viewLimits);controls.enabled=running();
+  setData('view',lampView||(closeup?'dp832':detail?'detail':'front'));setData('dp832',closeup?'closeup':'overview');resize();
  }
  function availability(){
   if(disposed)return;controls.enabled=running();cancelAnimationFrame(frame);frame=0;applyState();setData('active',running());if(running())resize();
@@ -91,7 +98,7 @@ export async function createOutputScene(container,onProjection=()=>{}){
   dispose(){
    if(disposed)return;disposed=true;cancelAnimationFrame(frame);observer.disconnect();controls.dispose();
    document.removeEventListener('visibilitychange',availability);reduced?.removeEventListener('change',motionChanged);renderer.domElement.removeEventListener('webglcontextlost',contextLost);
-   assembly.dispose();second?.dispose();specimen.dispose();releaseTemplate();renderer.dispose();renderer.domElement.remove();
+   assembly.dispose();second?.dispose();specimen.dispose();lamp?.dispose();releaseTemplate();renderer.dispose();renderer.domElement.remove();
    delete container.dataset.loaded;delete container.dataset.dp832;container.dataset.active='false';container.dataset.flow='false';
   }
  };
