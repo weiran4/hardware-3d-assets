@@ -11,7 +11,7 @@ export async function createDigitalScene(container,onProjection=()=>{}){
  renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
  renderer.domElement.setAttribute('aria-hidden','true');renderer.domElement.style.touchAction='pan-y';
- let template,assembly,controls,observer,disposed=false,active=true,frame=0,detail=false,relayView=false,frames=0;
+ let template,assembly,controls,observer,disposed=false,active=true,frame=0,detail=false,inspection=null,frames=0;
  let latestState={mode:'dry',wires:[],power:false,closed:false},latestResult={status:'off',flow:false},latestPhase=null;
  const releaseTemplate=()=>{
   const geometries=new Set(),materials=new Set(),textures=new Set();
@@ -21,9 +21,10 @@ export async function createDigitalScene(container,onProjection=()=>{}){
  try{template=(await new GLTFLoader().loadAsync(new URL(info.glb,document.baseURI).href)).scene;assembly=createDigitalAssembly(template);}
  catch(error){assembly?.dispose();releaseTemplate();renderer.dispose();throw error;}
  const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-1,1,1,-1,.001,10);
- const relayPreview=assembly.devices.relay.clone(true);
- relayPreview.position.set(0,0,0);relayPreview.rotation.set(0,0,0);relayPreview.visible=false;
- scene.add(assembly.group,relayPreview);scene.add(new THREE.HemisphereLight(0xfff8e9,0x8caba5,2.4));
+ const preview={relay:assembly.devices.relay.clone(true),supply:assembly.devices.supply.clone(true)};
+ for(const model of Object.values(preview)){model.position.set(0,0,0);model.rotation.set(0,0,0);model.visible=false;}
+ const previewLamp=preview.supply.getObjectByName('uno-dc-ok-lens');previewLamp.material=previewLamp.material.clone();
+ scene.add(assembly.group,...Object.values(preview));scene.add(new THREE.HemisphereLight(0xfff8e9,0x8caba5,2.4));
  for(const [intensity,color,position]of [[3.1,0xfff3dc,[-.4,1,1]],[1.6,0xe0edff,[.6,.3,.8]]]){const light=new THREE.DirectionalLight(color,intensity);light.position.fromArray(position);scene.add(light);}
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  const limits={enablePan:false,minZoom:.85,maxZoom:1.8,minAzimuthAngle:-.35,maxAzimuthAngle:.5,minPolarAngle:Math.PI/2-.35,maxPolarAngle:Math.PI/2+.10};
@@ -50,7 +51,7 @@ export async function createDigitalScene(container,onProjection=()=>{}){
  }
  function resize(){
   if(disposed)return;const width=container.clientWidth,height=container.clientHeight;if(!width||!height)return;
-  renderer.setSize(width,height);const aspect=width/height,span=relayView?Math.max(.122,.122/aspect):detail?Math.max(.25,.35/aspect):Math.max(.32,.465/aspect);
+  renderer.setSize(width,height);const aspect=width/height,span=inspection?Math.max(inspection==='supply'?.146:.122,.122/aspect):detail?Math.max(.25,.35/aspect):Math.max(.32,.465/aspect);
   camera.left=-span*aspect/2;camera.right=span*aspect/2;camera.top=span/2;camera.bottom=-span/2;camera.updateProjectionMatrix();invalidate();
  }
  function view(action){
@@ -58,11 +59,14 @@ export async function createDigitalScene(container,onProjection=()=>{}){
   if(['in','out','zoomIn','zoomOut'].includes(action)){
    camera.zoom=THREE.MathUtils.clamp(camera.zoom*(['in','zoomIn'].includes(action)?1.2:1/1.2),limits.minZoom,limits.maxZoom);camera.updateProjectionMatrix();invalidate();return;
   }
-  relayView=action==='relay';detail=action==='detail';
-  assembly.group.visible=!relayView;relayPreview.visible=relayView;
-  const center=relayView?new THREE.Vector3(0,.001,0):new THREE.Vector3(detail?.025:0,.003,.024);
-  controls=applyInspectionPose(camera,controls,center,relayView?new THREE.Vector3(.40,.42,1):new THREE.Vector3(.17,.19,1),1,renderer.domElement,invalidate);Object.assign(controls,limits);controls.enabled=running();
-  setData('view',relayView?'relay':detail?'detail':'front');resize();
+  inspection=Object.hasOwn(preview,action)?action:null;detail=action==='detail';
+  assembly.group.visible=!inspection;
+  for(const [name,model]of Object.entries(preview))model.visible=name===inspection;
+  const center=inspection?new THREE.Vector3(0,.001,0):new THREE.Vector3(detail?.025:0,.003,.024);
+  const poseLimits=inspection==='supply'?{...limits,maxAzimuthAngle:.86,minPolarAngle:Math.PI/2-.52}:limits;
+  Object.assign(controls,poseLimits);
+  controls=applyInspectionPose(camera,controls,center,inspection==='supply'?new THREE.Vector3(.88,.59,1):inspection==='relay'?new THREE.Vector3(.40,.42,1):new THREE.Vector3(.17,.19,1),1,renderer.domElement,invalidate);Object.assign(controls,poseLimits);controls.enabled=running();
+  setData('view',inspection??(detail?'detail':'front'));resize();
  }
  function availability(){
   if(disposed)return;controls.enabled=running();cancelAnimationFrame(frame);frame=0;applyState();setData('active',running());if(running())resize();
@@ -80,7 +84,7 @@ export async function createDigitalScene(container,onProjection=()=>{}){
   dispose(){
    if(disposed)return;disposed=true;cancelAnimationFrame(frame);observer.disconnect();controls.dispose();
    document.removeEventListener('visibilitychange',availability);reduced?.removeEventListener('change',motionChanged);renderer.domElement.removeEventListener('webglcontextlost',contextLost);
-   assembly.dispose();releaseTemplate();renderer.dispose();renderer.domElement.remove();
+   previewLamp.material.dispose();assembly.dispose();releaseTemplate();renderer.dispose();renderer.domElement.remove();
    delete container.dataset.loaded;container.dataset.active='false';container.dataset.flow='false';
   }
  };

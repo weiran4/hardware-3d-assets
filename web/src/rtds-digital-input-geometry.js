@@ -34,7 +34,7 @@ export function createDigitalAssembly(template){
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;ownedTextures.add(texture);
   const m=new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false});ownedMaterials.add(m);
   const stamp=mesh(new THREE.PlaneGeometry(...size),m,parent);
-  stamp.position.set(pos[0]+(align==='left'?size[0]/2:align==='right'?-size[0]/2:0),pos[1],pos[2]);stamp.name='original-face-marking';
+  stamp.position.set(pos[0]+(align==='left'?size[0]/2:align==='right'?-size[0]/2:0),pos[1],pos[2]);stamp.name='original-face-marking';return stamp;
  }
  function device(name,pos){const g=new THREE.Group();g.name=name;g.position.fromArray(pos);g.rotation.y=-.12;g.userData={origin:'original-illustrative',mechanicalAccuracy:'functional illustration, not a branded device'};group.add(g);return g;}
  board.rotation.set(Math.PI/2,0,0);board.position.set(.102,.005,0);group.add(board);

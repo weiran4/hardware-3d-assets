@@ -149,3 +149,17 @@ test('the 2966265 shoe and five screw openings follow the photographed stepped e
  assert.ok(r.getObjectByName('yellow-edge-led'));
  a.dispose();
 });
+
+test('GTDI uses the sculpted vent deck and angled input face of the exact UNO 2902991',()=>{
+ const a=assembly(),s=a.devices.supply;
+ assert.equal(s.userData.sku,'2902991');
+ assert.ok(s.getObjectByName('uno-vent-spine'));
+ assert.equal(s.children.filter(n=>n.name==='uno-top-rung').length,17);
+ const angled=s.getObjectByName('uno-angled-ac-face');
+ assert.ok(angled&&Math.abs(angled.rotation.x)>.18);
+ assert.equal(s.getObjectByName('uno-dc-ok-lens').material.emissive.getHex(),0);
+ assert.equal(a.anchors.plus.position.z,.043);
+ a.update(state,ready,0);
+ assert.notEqual(s.getObjectByName('uno-dc-ok-lens').material.emissive.getHex(),0);
+ a.dispose();
+});

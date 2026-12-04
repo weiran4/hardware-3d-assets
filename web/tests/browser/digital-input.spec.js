@@ -94,3 +94,20 @@ for(const width of [1280,390])test(`GTDI factory relay inspection is isolated an
  await page.locator(id('reset')).click();await inspect.click();await expect(stage).toHaveAttribute('data-view','relay');
  await page.locator(id('page13')).click();await expect(stage).toHaveAttribute('data-view','front');await expect(inspect).toBeHidden();
 });
+
+for(const width of [1280,390])test(`UNO 2902991 isolated inspection preserves the GTDI bench at ${width}`,async({page})=>{
+ await page.setViewportSize({width,height:880});await open(page,'#rtds-presentation-14');
+ const stage=page.locator(id('scene')),inspect=page.locator(id('view-supply'));
+ await expect(stage).toHaveAttribute('data-loaded','true');
+ await page.locator(id('example-correct')).click();
+ await page.locator(id('power')).click();
+ await inspect.click();await expect(inspect).toHaveAttribute('aria-pressed','true');
+ await expect(stage).toHaveAttribute('data-view','supply');await expect(page.locator(id('pin-plus'))).toBeHidden();
+ await expect(page.locator(id('supply-photo'))).toHaveAttribute('href',/120484/);
+ await mkdir('screenshots',{recursive:true});await stage.screenshot({path:`screenshots/gtdi-2902991-${width}.png`});
+ await expect(page.locator(id('raw'))).toHaveText('1');
+ await inspect.click();await expect(stage).toHaveAttribute('data-view','front');
+ await expect(page.locator(id('wire-list')+' button')).toHaveCount(4);
+ await page.locator(id('reset')).click();await inspect.click();await page.locator(id('page13')).click();
+ await expect(inspect).toBeHidden();await expect(stage).toHaveAttribute('data-view','front');
+});

@@ -142,7 +142,7 @@ export async function createLightBenchScene(container,project){
  port(supply,'P.plus',[-.065,0,.06],0xcb6c51);port(supply,'P.common',[.065,0,.06],0x4c6177);
  label('IDEAL BANK SUPPLY', [0,.031,.072],.22,supply,true);
  label('+                 RETURN', [0,-.028,.073],.185,supply,true);
- unoModel??=createExterior('phoenix-uno-ps-2902991',(model,helpers)=>placePhoenixSupplyExterior(model,helpers,{photoDetail:true}));
+ unoModel??=createExterior('phoenix-uno-ps-2902991',(model,helpers)=>placePhoenixSupplyExterior(model,helpers));
  const uno=unoModel.group,sx=compact?.245:.568,sy=compact?-.525:-.19;
  uno.position.set(sx,sy,0);uno.scale.setScalar(2.25);uno.rotation.set(0,-.255,0);group.add(uno);
  container.dataset.unoModel=uno.name;
