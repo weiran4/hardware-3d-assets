@@ -1,0 +1,23 @@
+import {test,expect} from '@playwright/test';
+for (const width of [1280,390]) test('81150A rear photo view preserves GTAI state at '+width,async({page})=>{
+ await page.setViewportSize({width,height:900});
+ await page.goto('./#rtds-presentation-10');
+ const lab=page.locator('.gtai-lab:visible'),stage=lab.locator('.gtai-stage');
+ await stage.scrollIntoViewIfNeeded();
+ await expect(stage).toHaveAttribute('data-loaded','true');
+ await lab.getByRole('button',{name:'正确三线',exact:true}).click();
+ await stage.scrollIntoViewIfNeeded();
+ await expect(stage).toHaveAttribute('data-wires','3');
+ await lab.getByRole('button',{name:'看 81150A 背板'}).click();
+ await stage.scrollIntoViewIfNeeded();
+ await expect(stage).toHaveAttribute('data-view','rear');
+ await expect(stage).toHaveAttribute('data-rendered-view','rear');
+ await expect(stage.locator('.gtai-labels')).toBeHidden();
+ await expect.poll(async()=>Number(await stage.getAttribute('data-triangles'))).toBeGreaterThan(100);
+ await stage.locator('canvas').screenshot({path:process.env.B42_QA ? '/tmp/b42-rear-'+width+'.png':undefined});
+ await lab.getByRole('button',{name:'返回差分接线',exact:true}).click();
+ await expect(stage).toHaveAttribute('data-view','wiring');
+ await stage.scrollIntoViewIfNeeded();
+ await expect(stage).toHaveAttribute('data-rendered-view','wiring');
+ await expect(stage).toHaveAttribute('data-wires','3');
+});

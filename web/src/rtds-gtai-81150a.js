@@ -3,13 +3,13 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 // Original photo-observed exterior only. No maker artwork/bitmap or physical connection metadata.
 export function create81150AExterior({width=.16}={}){
  const root=new THREE.Group();root.name='81150A-option002-visual-exterior';root.userData={referenceEnvelopeMm:[439,108,456],electricalCompatibility:'not-modeled',physicalHookups:false};
- const S=width/439;const palette={shell:0xb9bcb8,bumper:0x7b8589,face:0xd3d5c8,dark:0x3b484a,screen:0x102b2b,key:0xa6aca0,ink:0x283839,gold:0xbaa15c,silver:0xb7bec0,red:0xa97778};const materials={};
+ const S=width/439;const palette={shell:0xb9bcb8,bumper:0x7b8589,face:0xd3d5c8,dark:0x3b484a,screen:0x102b2b,key:0xa6aca0,ink:0x283839,gold:0xbaa15c,silver:0xb7bec0,red:0xa97778,steel:0xa4a6a1,recess:0x171c1c,ivory:0xe3d8b6};const materials={};
  for(const[k,c]of Object.entries(palette))materials[k]=new THREE.MeshStandardMaterial({color:c,roughness:k==='gold'?.32:.63,metalness:k==='gold'?.7:k==='silver'?.55:0});
  function box(name,x,y,z,w,h,d,mat='face',round=0,parent=root){const geo=round?new RoundedBoxGeometry(w*S,h*S,d*S,2,round*S):new THREE.BoxGeometry(w*S,h*S,d*S);const o=new THREE.Mesh(geo,materials[mat]);o.name=name;o.position.set(x*S,y*S,z*S);parent.add(o);return o;}
  function cylinder(name,x,y,z,r,d,mat='silver',parent=root){const o=new THREE.Mesh(new THREE.CylinderGeometry(r*S,r*S,d*S,24),materials[mat]);o.name=name;o.rotation.x=Math.PI/2;o.position.set(x*S,y*S,z*S);parent.add(o);return o;}
  function ring(name,x,y,z,r,t,mat='gold',parent=root){const o=new THREE.Mesh(new THREE.TorusGeometry(r*S,t*S,6,24),materials[mat]);o.name=name;o.position.set(x*S,y*S,z*S);parent.add(o);return o;}
  function label(text,x,y,z,w,h,color='#283839',bg=null){if(typeof document==='undefined')return;const c=document.createElement('canvas');c.width=Math.max(96,Math.round(w*7));c.height=Math.max(32,Math.round(h*7));const ctx=c.getContext('2d');if(bg){ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height);}ctx.fillStyle=color;ctx.font=`${Math.round(c.height*.67)}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,c.width/2,c.height/2,c.width*.98);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const o=new THREE.Mesh(new THREE.PlaneGeometry(w*S,h*S),new THREE.MeshBasicMaterial({map:t,transparent:true}));o.position.set(x*S,y*S,z*S);o.name='original-type-'+text;root.add(o);}
- box('folded-case',0,0,-230,422,98,444,'shell',3);
+ box('folded-case',0,0,-229,422,98,442,'shell',3);
  for(const z of [-449,-4]){box('bumper-top',0,48,z,439,12,14,'bumper',4);box('bumper-bottom',0,-48,z,439,12,14,'bumper',4);for(const x of [-213,213])box('bumper-side',x,0,z,13,104,14,'bumper',4);}
  box('front-face',0,0,-2,417,89,5,'face',2);
  box('left-dark-instrument-panel',-145,0,1,139,87,3,'dark',1);
@@ -26,15 +26,44 @@ export function create81150AExterior({width=.16}={}){
  const right=new THREE.Group();right.name='right-keypad';root.add(right);const keys=[['More','Cont','Pulse','Trigger','Store'],['Wave','Width','Burst','Sweep','Utility'],['Sine','Duty','Arb','Reset','Help']];for(let r=0;r<3;r++)for(let c=0;c<5;c++){const x=85+c*24,y=33-r*14;box('function-key',x,y,4,17,10,3,'key',1,right);label(keys[r][c],x,y,6,15,4.4);}
  // Nine observed gold BNC shells. All visual, unselected, no teaching anchor attached.
  for(let i=0;i<9;i++){const x=-10+i*26;const p=new THREE.Group();p.name=`visual-bnc-${i+1}`;p.userData={visualBnc:true,selectable:false,role:'exterior-only'};root.add(p);cylinder('bnc-hex-base',x,-33,4,5.9,3,'gold',p);cylinder('bnc-dark-recess',x,-33,6,4.4,2,'dark',p);ring('bnc-shell-rim',x,-33,9,4.7,.9,'gold',p);ring('bnc-inner-insulator',x,-33,8,2.9,.6,'face',p);for(const sign of [-1,1])box('bnc-lock-pin',x+sign*5,-33,8,1.8,2.2,2.5,'gold',0,p);box('bnc-label-strip',x,-19,3,19,7,.5,i>=5?'red':'bumper');}
- // Rear exterior layout is photo supported; no assigned jack pinout/compatibility.
- const rearStart=root.children.length;
- box('rear-metal-panel',0,0,-452,417,88,3,'silver');
- const holes=new THREE.InstancedMesh(new THREE.CircleGeometry(1.7*S,7),materials.dark,700);holes.name='rear-perforations';let n=0;const m=new THREE.Matrix4();for(let row=0;row<5;row++)for(let col=0;col<66;col++){m.makeRotationY(Math.PI);m.setPosition((-195+col*4.8+(row%2)*2.4)*S,(20+row*4.8)*S,-454*S);holes.setMatrixAt(n++,m);}for(let row=0;row<5;row++)for(let col=0;col<77;col++){const x=-195+col*4.9,y=-30+row*4.9;if(x>155||x<-110||x>-55&&x<55){m.makeRotationY(Math.PI);m.setPosition(x*S,y*S,-454*S);holes.setMatrixAt(n++,m);}}holes.count=n;root.add(holes);
- for(const[x,w]of [[-184,14],[-161,10],[-140,15]])box('rear-small-connector',x,-19,-455,w,11,3,'dark');
- for(const x of [-110,-87,-64,-42]){cylinder('rear-capped-circular-feature',x,-22,-457,6,8,'dark');ring('rear-feature-rim',x,-22,-460,6,.7,'silver');}
- box('rear-multipin-outline',83,-20,-455,53,17,3,'dark');box('rear-multipin-interior',83,-20,-457,46,11,2,'bumper');for(const x of [54,112])cylinder('rear-fastener',x,-20,-457,2,3,'silver');
- box('rear-ac-surround',183,-20,-457,39,25,5,'dark',4);box('rear-ac-throat',183,-20,-460,28,16,2,'dark');for(const[x,y]of [[176,-22],[190,-22],[183,-15]])box('rear-ac-blade',x,y,-461,1.7,5,2,'silver');
- const rear=new THREE.Group();rear.name='rear-photo-oriented';for(const o of root.children.slice(rearStart))rear.add(o);rear.scale.x=-1;root.add(rear);
+ // Keysight 5989-6433 p.5, photographed dual-channel unit. Coordinates are as viewed from the rear.
+ const rear=new THREE.Group();rear.name='rear-photo-oriented';rear.scale.x=-1;root.add(rear);
+ box('rear-upper-folded-cover',0,18,-453,397,32,3,'shell',1,rear);
+ box('rear-connector-strip-shadow',0,-15,-452.4,401,39,.8,'recess',0,rear);
+ const plate=new THREE.Shape();
+ const polygon=(path, points)=>{points.forEach(([x,y],i)=>i?path.lineTo(x*S,y*S):path.moveTo(x*S,y*S));path.closePath();};
+ polygon(plate,[[-201,-35],[201,-35],[201,1],[-201,1]]);
+ const roundHole=(x,y,r)=>{const q=new THREE.Path();q.absarc(x*S,y*S,r*S,0,Math.PI*2,true);plate.holes.push(q);};
+ const cut=(points)=>{const q=new THREE.Path();polygon(q,points);plate.holes.push(q);};
+ const rect=(x,y,w,h)=>cut([[x-w/2,y-h/2],[x-w/2,y+h/2],[x+w/2,y+h/2],[x+w/2,y-h/2]]);
+ const drawVent=(x,y,n,rows)=>{for(let i=0;i<rows;i++)for(let j=0;j<n;j++)roundHole(x+j*5+(i%2)*2.5,y-i*4.6,1.85);};
+ drawVent(-187,-5,13,2); drawVent(-185,-28,7,2);
+ drawVent(97,-5,8,6);drawVent(184,-5,3,2);drawVent(181,-32,3,1);
+ const typeA=-171,typeB=-151,lan=-131, gpib=58,ac=159;
+ rect(typeA,-17,13,6); rect(typeB,-18,11,11);rect(lan,-18,16,13);
+ const refs=[-102,-82,-57,-37]; for(const x of refs)roundHole(x,-17.5,5.4);
+ cut([[gpib-20,-12],[gpib+20,-12],[gpib+17,-25],[gpib-17,-25]]);
+ cut([[ac-20,-16],[ac-13,-7],[ac+13,-7],[ac+20,-16],[ac+20,-28],[ac-20,-28]]);
+ const mesh=new THREE.Mesh(new THREE.ExtrudeGeometry(plate,{depth:1.5*S,bevelEnabled:false,curveSegments:8}),materials.steel);
+ mesh.name='rear-perforations';mesh.userData.apertures=plate.holes.length;mesh.position.z=-455.7*S;rear.add(mesh);
+ // Visible cavities and contact features only; no active or selectable rear connector.
+ box('rear-small-connector',typeA,-17,-454.3,11.5,4.5,1,'recess',0,rear);
+ box('rear-usb-a-tongue',typeA,-16,-455.1,9,1.4,1.7,'ivory',0,rear);
+ box('rear-usb-b-cavity',typeB,-18,-454.3,10,10,1,'recess',1,rear);
+ box('rear-usb-b-tongue',typeB,-17,-455,5,2,2,'ivory',0,rear);
+ box('rear-rj45-cavity',lan,-18,-454.3,15,12,1,'recess',0,rear);
+ box('rear-rj45-key-ledge',lan,-22,-455.3,7,2,2,'dark',0,rear);
+ for(let j=0;j<8;j++)box('rear-lan-visible-contact',lan-5.3+j*1.5,-14.5,-456,.55,2.5,.8,'gold',0,rear);
+ for(const x of refs){cylinder('rear-bnc-cavity',x,-17.5,-455,4.3,1,'recess',rear);ring('rear-bnc-outer-shell',x,-17.5,-458,5.4,.85,'silver',rear);ring('rear-bnc-insulator',x,-17.5,-457.7,2.6,.8,'ivory',rear); ring('rear-bnc-center',x,-17.5,-458,.95,.35,'gold',rear);}
+ box('rear-gpib-cavity',gpib,-18,-454.3,36,10,1,'recess',2,rear);
+ for(const y of [-16,-20])for(let j=0;j<12;j++)box('rear-gpib-visible-contact',gpib-13.75+j*2.5,y,-455.5,.65,1.2,1,'gold',0,rear);
+ for(const x of [gpib-23,gpib+23])cylinder('rear-gpib-fastener',x,-18,-456.5,2.2,2,'silver',rear);
+ box('rear-ac-surround',ac,-18,-454.4,37,19,2,'recess',3,rear);
+ for(const [x,y]of [[ac-6,-19],[ac+6,-19],[ac,-13]])box('rear-ac-blade',x,y,-456.4,1.4,3,2,'silver',0,rear);
+ for(const x of [ac-23,ac+23])cylinder('rear-inlet-fastener',x,-18,-456.2,1.9,2,'silver',rear);
+ for(const [x,y]of [[-199,20],[-188,30],[-129,32],[-19,11],[98,32],[188,30],[198,20],[-194,-21],[194,-21]]){cylinder('rear-cover-screw',x,y,-456.4,2.45,1.8,'silver',rear);box('rear-screw-slot',x,y,-457.4,2.6,.5,.25,'dark',0,rear);}
+ box('rear-upper-lock-recess',186,6,-455.3,7,3.1,1,'recess',1,rear);
+ for(const x of [-206,206])for(const y of [-37,37])box('rear-bumper-corner',x,y,-451,14,17,12,'bumper',3,rear);
  // Feet are visible underneath in the actual photos.
  for(const z of [-40,-390])for(const x of [-170,170])box('rubber-foot',x,-52,z,24,4,30,'dark',1);
  return root;
