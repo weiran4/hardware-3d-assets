@@ -70,17 +70,17 @@ export async function createOutputScene(container,onProjection=()=>{}){
   lampView=['xb5-front','xb5-rear'].includes(action)?action:null;
   if(lampView&&!lamp){lamp=buildXb5avb3();scene.add(lamp.group);}
   if(lampView)lamp.group.rotation.set(0,lampView==='xb5-rear'?Math.PI:0,lampView==='xb5-rear'?Math.PI:0);
-  closeup=action==='dp832';detail=action==='detail';const dual=latestState.page===16;
-  const center=lampView?new THREE.Vector3():new THREE.Vector3(closeup?0:dual?-.11:detail?.025:0,closeup?0:-.109,closeup?-.029:.024);
+  const back=action==='dp832-rear';closeup=action==='dp832'||back;detail=action==='detail';const dual=latestState.page===16;
+  const center=lampView?new THREE.Vector3():new THREE.Vector3(closeup?0:dual?-.11:detail?.025:0,closeup?0:-.109,back?.39:closeup?-.029:.024);
   specimen.group.position.set(closeup?0:dual?-.07:.01,closeup?0:-.268,closeup?0:.065);
-  specimen.group.rotation.set(0,closeup?0:.045,0);specimen.group.scale.setScalar(closeup?1:.92);
+  specimen.group.rotation.set(0,back?Math.PI:closeup?0:.045,0);specimen.group.scale.setScalar(closeup?1:.92);
   applyState();
   const viewLimits=lampView?{...limits,minAzimuthAngle:-.60,maxAzimuthAngle:.60,minPolarAngle:.72,maxPolarAngle:1.81}:limits;
   Object.assign(controls,viewLimits);
-  const dir=lampView?(lampView==='xb5-rear'?new THREE.Vector3(.29,.74,1):new THREE.Vector3(-.41,.29,1)):closeup?new THREE.Vector3(.12,.07,1):new THREE.Vector3(.17,.12,1);
+  const dir=lampView?(lampView==='xb5-rear'?new THREE.Vector3(.29,.74,1):new THREE.Vector3(-.41,.29,1)):back?new THREE.Vector3(-.028,.027,1):closeup?new THREE.Vector3(.12,.07,1):new THREE.Vector3(.17,.12,1);
   controls=applyInspectionPose(camera,controls,center,dir,lampView?.21:1,renderer.domElement,invalidate);
   Object.assign(controls,viewLimits);controls.enabled=running();
-  setData('view',lampView||(closeup?'dp832':detail?'detail':'front'));setData('dp832',closeup?'closeup':'overview');resize();
+  setData('view',lampView||(closeup?action:detail?'detail':'front'));setData('dp832',back?'rear':closeup?'closeup':'overview');resize();
  }
  function availability(){
   if(disposed)return;controls.enabled=running();cancelAnimationFrame(frame);frame=0;applyState();setData('active',running());if(running())resize();

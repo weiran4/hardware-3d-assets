@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 
 export const DP832_PHOTO_URL='https://commons.wikimedia.org/wiki/File:Rigol_DP832_Power_Supply_Teardown_SAM_9875_(9604552327).jpg';
+export const DP832_REAR_URL='https://www.flickr.com/photos/eevblog/9604550797/';
+export const DP832_REAR_GUARD_URL='https://dgmengtai.en.made-in-china.com/product/fZCtgRycglrE/China-Dp832-Programmable-Triple-Output-195-Watt-DC-Power-Supply-2CH-30V-3A-1CH-5V-3A.html';
 export const DP832_GUIDE_URL='https://www.rigol.com/dam/global/downloads/brochures/en/user-manual/dc-powers/DP800_UserGuide_EN.pdf#page=22';
 
 // Complete exterior, not the removed panels in the credited teardown photo.
-// Front details are independent of the GTDO lesson electrical model. The back is unmarked.
+// Front details are independent of the GTDO lesson electrical model. The rear matches one documented DP832 specimen.
 export function createDp832Exterior(){
  const group=new THREE.Group(),resources=new Set();group.name='rigol-dp832-photo-exterior';
  const own=r=>{resources.add(r);return r;};
@@ -29,7 +31,7 @@ export function createDp832Exterior(){
   const o=mesh(new THREE.CylinderGeometry(r,r,d,s),m,x(cx),Y(cy),z,p,n);
   o.rotation.x=Math.PI/2;return o;
  };
- slab(.207,.124,.005,.373,caseGray,0,0,-.396,group,'closed-chassis',.0015);
+ slab(.207,.124,.005,.360,caseGray,0,0,-.383,group,'closed-chassis',.0015);
  slab(.216,.132,.007,.024,pale,0,0,-.024,group,'light-front-fascia',.0015);
  slab(.207,.125,.005,.0012,panel,0,0,.0002,group,'control-face');
  const bumpers=sub('four-corner-rubber-guards');
@@ -73,11 +75,85 @@ export function createDp832Exterior(){
  box(.006,.013,.207,rubber,.109,0,-.206,side);
  for(const z of [-.083,-.327])box(.008,.024,.029,bumperEdge,.107,0,z,side);
  for(const x of [-.097,.097])for(const y of [-.057,.057]){
-  slab(.031,.037,.006,.037,rubber,x,y,-.410);
+  slab(.031,.037,.006,.027,rubber,x,y,-.399);
+  // Projecting feet with a dark square cavity, visible on the assembled variant.
+  const outer=round(.034,.036,.0031),opening=round(.0168,.0183,.0017);
+  outer.holes.push(opening);
+  mesh(new THREE.ExtrudeGeometry(outer,{depth:.013,bevelEnabled:true,bevelThickness:.0013,bevelSize:.0011,bevelSegments:2}),
+   bumperEdge,x,y,-.412,group,'dp832-rear-square-foot');
+  slab(.015,.017,.001,.0007,shade,x,y,-.409);
+  const bolt=mesh(new THREE.CylinderGeometry(.0023,.0023,.001,12),metal,x,y,-.4093,group);bolt.rotation.x=Math.PI/2;
   for(const z of [-.403,-.396,-.389])slab(.035,.040,.006,.0028,bumperEdge,x,y,z);
  }
  for(const x of [-.076,.076])for(const z of [-.385,-.062])
   slab(.025,.010,.003,.022,rubber,x,-.071,z);
+ // Exact specimen rear (Dave Jones, SAM_9876), with +X to photo right.
+ const rear=sub('dp832-photographed-rear');rear.rotation.y=Math.PI;rear.position.z=-.392;
+ const rr=(px,py)=>[(px-320)*.00033,(226-py)*.00034];
+ const back=mat(0xb5b6b3,.32,.68),chrome=mat(0xb9b9af,.61,.42);
+ const safetyRed=mat(0xa12d23,.08,.52),option=mat(0x547e37,.06);
+ const Z=.0026;
+ const fp=rr(333,248),guard=round(.201,.126,.0022);
+ for(const [lo,hi]of [[.0147,.0210],[.0237,.0305],[.0330,.0384]])for(let slot=0;slot<8;slot++){
+  const mid=slot*Math.PI/4+Math.PI/8,pos=(r,a)=>[fp[0]+r*Math.cos(a),fp[1]+r*Math.sin(a)];
+  const h=new THREE.Path();
+  for(let i=0;i<=12;i++){const q=pos(hi,mid-.338+.676*i/12);i?h.lineTo(...q):h.moveTo(...q);}
+  for(let i=12;i>=0;i--)h.lineTo(...pos(lo,mid-.316+.632*i/12));
+  h.closePath();guard.holes.push(h);
+ }
+ mesh(new THREE.ExtrudeGeometry(guard,{depth:.0021,bevelEnabled:false}),back,0,0,0,rear,'dp832-fan-guard');
+ const behindFan=mesh(new THREE.CylinderGeometry(.040,.040,.002,48),shade,fp[0],fp[1],-.004,rear,'fan-cavity');behindFan.rotation.x=Math.PI/2;
+ const rim=mesh(new THREE.TorusGeometry(.0392,.00062,8,64),chrome,fp[0],fp[1],.0021,rear,'fan-perimeter');
+ for(const [px,py] of [[26,68],[620,69],[44,387],[596,395],[218,136],[449,135],[220,358],[440,361],[485,145],[595,147],[485,199],[594,199]]){
+  const [x,y]=rr(px,py),o=mesh(new THREE.CylinderGeometry(.00255,.00255,.0008,20),chrome,x,y,Z,rear,'rear-fastener');o.rotation.x=Math.PI/2;
+  box(.0025,.00036,.0003,dark,x,y,Z+.0004,rear).rotation.z=.4;
+ }
+ const rearPick=(name,px,py)=>{const g=sub(name,rear);const [x,y]=rr(px,py);g.position.set(x,y,Z);return g;};
+ function socket(name,px,py,w,h,hw,hh){
+  const g=rearPick(name,px,py),frame=round(w,h,.00045),inner=round(hw,hh,.00025);
+  frame.holes.push(inner);mesh(new THREE.ExtrudeGeometry(frame,{depth:.0018,bevelEnabled:false}),chrome,0,0,0,g,'recess-frame');
+  box(hw,hh,.0006,shade,0,0,.0005,g,'dark-inset');return g;
+ }
+ const lan=socket('rear-lan',109,85,.0166,.0147,.0128,.0110);
+ box(.0048,.0026,.0012,shade,0,-.0044,.001,lan);
+ for(let i=0;i<8;i++)box(.00048,.0024,.00037,metal,(i-3.5)*.00115,.0032,.001,lan);
+ const usbB=socket('rear-usb-device',171,82,.0134,.0127,.0097,.0092);
+ box(.0068,.0041,.00061,keys,0,-.0008,.00105,usbB);
+ const usbA=socket('rear-usb-host',236,77,.0144,.008,.0114,.0053);
+ box(.010,.0015,.00055,keys,0,-.001,.0011,usbA);
+ const io=rearPick('rear-option-io',346,68);
+ slab(.033,.0118,.0013,.0045,option,0,0,0,io);
+ for(let i=0;i<4;i++){
+  const x=(i-1.5)*.0048;
+  box(.0038,.0054,.0011,shade,x,.0023,.00445,io);
+  box(.0019,.0021,.00033,metal,x,.0016,.005,io);
+ }
+ const db=rearPick('rear-db9',485,85);
+ const dFace=new THREE.Shape([[-.010,-.0035],[-.012,.0045],[.012,.0045],[.010,-.0035]].map(p=>new THREE.Vector2(...p)));
+ const dHole=new THREE.Path([[-.0085,-.0025],[-.010,.0035],[.010,.0035],[.0085,-.0025]].map(p=>new THREE.Vector2(...p)));dHole.closePath();dFace.closePath();dFace.holes.push(dHole);
+ mesh(new THREE.ExtrudeGeometry(dFace,{depth:.0024,bevelEnabled:true,bevelThickness:.00045,bevelSize:.00045,bevelSegments:1}),chrome,0,0,.0009,db);
+ box(.0175,.006,.0008,shade,0,0,.001,db);
+ for(const [n,y]of [[5,.0016],[4,-.0014]])for(let i=0;i<n;i++)box(.0006,.0006,.0014,metal,(i-(n-1)/2)*.0031,y,.00165,db);
+ const rearPower=rearPick('rear-recessed-iec',535,290);
+ slab(.036,.036,.003,.0033,dark,0,0,0,rearPower);
+ const inlet=new THREE.Shape([[-.012,-.005],[-.012,.008],[-.008,.012],[.008,.012],[.012,.008],[.012,-.005]].map(p=>new THREE.Vector2(...p)));
+ mesh(new THREE.ShapeGeometry(inlet),shade,0,0,.0034,rearPower,'socket-recess');
+ for(const [x,y]of [[-.006,.003],[.006,.003],[0,.0075]])box(.0011,.0026,.0008,metal,x,y,.0038,rearPower);
+ const selector=rearPick('rear-selector-window',541,174);
+ for(const y of [-.0088,.0088])box(.0135,.007,.001,shade,0,y,.0003,selector);
+ for(const y of [-.0088,.0088])box(.011,.0053,.00065,safetyRed,0,y,.001,selector);
+ const [gx,gy]=rr(114,248);const ground=mesh(new THREE.TorusGeometry(.004,.0009,8,24),chrome,gx,gy,Z,rear,'ground-stud-collar');
+ box(.003,.003,.0006,dark,gx,gy,Z,rear,'ground-stud-center');
+ addRearPrint();
+ function addRearPrint(){
+  const c=globalThis.document?.createElement('canvas');if(!c)return;c.width=640;c.height=380;
+  const ctx=c.getContext('2d');if(!ctx)return;
+  ctx.fillStyle='#202628';ctx.font='600 10px sans-serif';ctx.textAlign='center';
+  for(const [a,b,s]of [[110,76,'LAN'],[171,76,'USB DEVICE'],[236,76,'USB HOST'],[346,74,'DIGITAL I/O'],[485,76,'RS-232']])ctx.fillText(s,a,b);
+  ctx.fillText('RIGOL',254,355);
+  const tx=own(new THREE.CanvasTexture(c));tx.colorSpace=THREE.SRGBColorSpace;
+  mesh(new THREE.PlaneGeometry(.2112,.1292),own(new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false})),0,-.0019,Z+.0002,rear);
+ }
  rect(330,352,252,232,9,.003,trim,.001,group,'display-recess');
  rect(331,335,230,173,5,.002,dark,.004,group,'unlit-lcd-frame');
  rect(332,335,216,158,3,.0009,glass,.0062,group,'static-lcd-glass');

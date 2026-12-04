@@ -65,3 +65,17 @@ for(const width of [1280,390])test(`GTDO exact unconnected DP832 exterior ${widt
  await page.locator(id('page17')).click();await expect(stage).toHaveAttribute('data-page','17');await expect(stage).toHaveAttribute('data-dp832','overview');await expect(eye).toHaveAttribute('aria-pressed','false');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+for(const width of [1280,390])test(`DP832 photographed rear is isolated and preserves the GTDO state at ${width}`,async({page})=>{
+ await page.setViewportSize({width,height:880});await open(page,'#rtds-presentation-17');
+ const stage=page.locator(id('scene')),rear=page.locator(id('view-dp832-rear'));
+ await expect(stage).toHaveAttribute('data-loaded','true');
+ await page.locator(id('example-correct')).click();await page.locator(id('power')).click();await page.locator(id('logic')).click();
+ await expect(page.locator(id('current'))).toHaveText('24 mA');
+ await rear.click();await stage.scrollIntoViewIfNeeded();
+ await expect(stage).toHaveAttribute('data-view','dp832-rear');await expect(stage).toHaveAttribute('data-rendered-wire-count','0');
+ await expect(rear).toHaveAttribute('aria-pressed','true');await expect(page.locator(id('dp832-rear-photo'))).toHaveAttribute('href',/9604550797/);
+ await mkdir('screenshots',{recursive:true});await stage.screenshot({path:`screenshots/gtdo-dp832-rear-${width}.png`});
+ await page.locator(id('view-reset')).click();await stage.scrollIntoViewIfNeeded();
+ await expect(stage).toHaveAttribute('data-view','front');await expect(stage).toHaveAttribute('data-rendered-wire-count','4');await expect(page.locator(id('current'))).toHaveText('24 mA');
+});
