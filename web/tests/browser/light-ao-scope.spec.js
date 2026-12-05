@@ -10,6 +10,7 @@ for (const width of [1280,390]) test('P39 AO models the DS1054Z separately from 
  await expect(stage).toHaveAttribute('data-loaded','true');
  await expect(stage).toHaveAttribute('data-scope-model','rigol-ds1054z',{timeout:3000});
  await expect(stage).toHaveAttribute('data-photo-status','ready');
+ await expect(stage).toHaveAttribute('data-circuit-symbols','measurement');
  await expect(lab.getByRole('link',{name:/DS1054Z.*实物/})).toHaveAttribute('href','https://cdn-reichelt.de/bilder/web/xxl_ws/D100/DS1054Z_01.png');
  const status=lab.locator('.lightbench-photo-status[role="status"]');
  await expect(status).toContainText('不对应示波器实体端口');
@@ -35,6 +36,7 @@ for (const width of [1280,390]) test('P39 AO models the DS1054Z separately from 
  await expect(stage).toHaveAttribute('data-focused-device','all');
  const mode=lab.locator('[data-lightbench="mode"]');
  await mode.selectOption('ai');
+ await expect(stage).toHaveAttribute('data-circuit-symbols','analog-source');
  await expect(stage).not.toHaveAttribute('data-scope-model','rigol-ds1054z');
  await expect(scope).toHaveCount(0);
  await mode.selectOption('ao');

@@ -50,11 +50,42 @@ export async function createLightBenchScene(container,project){
   return {group:exterior,resources};
  }
  function port(parent,key,pos,color){anchors[key]=box(parent,[.012,.009,.008],pos,color);}
+ // Flat circuit notation. All junction centres keep their original world coordinates.
+ function circuit(parent,kind,left,right,y,z,positive=0xcb6c51,negative=0x4c6177){
+  const symbol=new THREE.Group();symbol.name='schematic-'+kind;parent.add(symbol);
+  const ink=new THREE.MeshBasicMaterial({color:0x294655,side:THREE.DoubleSide});own(ink);
+  function stroke(x1,y1,x2,y2,w=.0036){
+   const mesh=new THREE.Mesh(own(new THREE.PlaneGeometry(Math.hypot(x2-x1,y2-y1)+w*.50,w)),ink);
+   mesh.position.set((x1+x2)/2,(y1+y2)/2,z);mesh.rotation.z=Math.atan2(y2-y1,x2-x1);symbol.add(mesh);
+  }
+  const x=(left[1]+right[1])/2,r=.017;
+  stroke(left[1],y,x-r,y);stroke(x+r,y,right[1],y);
+  if(kind==='resistor'){
+   for(const v of [[-r,-.008,r,-.008],[-r,.008,r,.008],[-r,-.008,-r,.008],[r,-.008,r,.008]])stroke(x+v[0],y+v[1],x+v[2],y+v[3]);
+  }else{
+   const ring=new THREE.Mesh(own(new THREE.RingGeometry(r-.003,r,42)),ink);ring.position.set(x,y,z);symbol.add(ring);
+   if(kind==='measurement'){
+    stroke(x-.006,y+.006,x,y-.007,.0025);stroke(x,y-.007,x+.006,y+.006,.0025);
+   }else if(kind==='analog-source'){
+    const pts=Array.from({length:9},(_,i)=>[x-.010+i*.0025,y+.005*Math.sin(i*Math.PI/4)]);
+    for(let i=1;i<pts.length;i++)stroke(...pts[i-1],...pts[i],.0025);
+   }else if(kind==='logic-source'){
+    for(const v of [[-.009,-.004,-.004,-.004],[-.004,-.004,-.004,.004],[-.004,.004,.005,.004],[.005,.004,.005,-.004],[.005,-.004,.009,-.004]])stroke(x+v[0],y+v[1],x+v[2],y+v[3],.0025);
+   }else{
+    stroke(x-.009,y,x-.003,y,.0024);stroke(x-.006,y-.003,x-.006,y+.003,.0024);stroke(x+.003,y,x+.009,y,.0024);
+   }
+  }
+  for(const [[key,end],color] of [[left,positive],[right,negative]]){
+   const pad=new THREE.Mesh(own(new THREE.CircleGeometry(.0057,20)),own(new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide})));
+   pad.position.set(end,y,z);symbol.add(pad);anchors[key]=pad;
+  }
+  return kind;
+ }
  function clearWires(){for(const c of cables){c.mesh.geometry.dispose();c.mesh.material.dispose();c.dot.geometry.dispose();c.dot.material.dispose();}cables=[];wireGroup.clear();signature='';}
  function clearLayout(){clearWires();group.clear();for(const r of owned)r.dispose();owned.clear();anchors={};photoSlots=[];deviceTargets.clear();}
 
  function rebuild(){
- clearLayout();layout=1;delete container.dataset.scopeModel;delete container.dataset.plcModel;delete container.dataset.unoModel;delete container.dataset.rh25Model;delete container.dataset.moxaModel;delete container.dataset.generatorModel;delete container.dataset.dellModel;delete container.dataset.sfpModel;delete container.dataset.opticModel;
+ clearLayout();layout=1;delete container.dataset.circuitSymbols;delete container.dataset.scopeModel;delete container.dataset.plcModel;delete container.dataset.unoModel;delete container.dataset.rh25Model;delete container.dataset.moxaModel;delete container.dataset.generatorModel;delete container.dataset.dellModel;delete container.dataset.sfpModel;delete container.dataset.opticModel;
  if(state?.mode==='udp'){rebuildUdp();return;}
  if(state?.mode==='network'){rebuildNetwork();return;}
  const digital=['di','do'].includes(state?.mode);
@@ -72,6 +103,7 @@ export async function createLightBenchScene(container,project){
  }else label('DI / DO · REFERENCE',[-.13,-.01,.10],.16,chassis);
  const terminal=new THREE.Group();terminal.position.set(lx,ly-.20,.12);group.add(terminal);box(terminal,[.23,.045,.04],[0,0,0],0x557e71);port(terminal,'T.signal',[-.07,0,.03],0xcb6c51);port(terminal,'T.return',[.07,0,.03],0x4c6177);label(digital?'CH1          COMMON':'SIGNAL       RETURN',[0,-.048,.03],.30,terminal);
  const device=new THREE.Group();group.add(device);
+ const symbols=[];
  if(state?.mode==='ao'){
   // Real exterior is independent of the logical measurement node. Its
   // physical connectors never serve as wire anchors in this course.
@@ -80,15 +112,13 @@ export async function createLightBenchScene(container,project){
   container.dataset.scopeModel=scope.name;
   photoSlots.push({kind:'scope',host:scope,id:'scope',name:'Rigol DS1054Z 外观'});
   device.position.set(compact?-.155:ex,ey-.145,.02);
-  box(device,[.25,.032,.042],[0,0,.065],0xa2bcbf);
-  port(device,'E.signal',[-.055,0,.10],0xcb6c51);port(device,'E.return',[.055,0,.10],0x4c6177);
+  symbols.push(circuit(device,'measurement',['E.signal',-.055],['E.return',.055],0,.10));
   label('LOGICAL INPUT · '+(state.reading||'NO SIGNAL'),[0,.032,.095],.30,device,true);
   label('SIGNAL        RETURN',[0,-.033,.105],.23,device,true);
  }else if(state?.mode==='ai'){
   // Restore the historical logical E anchors, independent of the photographed enclosure.
   device.name='ideal-ai-source-nodes';device.position.set(ex,ey,0);
-  box(device,[.234,.030,.010],[0,-.06,.085],0xa2bcbf);
-  port(device,'E.signal',[-.055,-.06,.10],0xcb6c51);port(device,'E.return',[.055,-.06,.10],0x4c6177);
+  symbols.push(circuit(device,'analog-source',['E.signal',-.055],['E.return',.055],-.06,.10));
   label('IDEAL SOURCE · '+(state.reading||'NO SIGNAL'),[0,-.023,.108],.29,device,true);
   label('SIGNAL        RETURN',[0,-.093,.108],.23,device,true);
   if(!generatorModel){
@@ -117,15 +147,13 @@ export async function createLightBenchScene(container,project){
   photoSlots.push({kind:'plc',host:plc,id:'plc',name:'Siemens S7-1200 CPU 1212C 外观',views:[['plc','放大 Siemens S7-1200 CPU 1212C 外观'],['plc-rear','看 Siemens PLC 背面']]});
   label('SIEMENS 1212C · NO WIRES',[plcX,plcY-.114,.095],.245,group,true);
   device.name='ideal-plc-output-nodes';device.position.set(ex,ey,0);
-  box(device,[.245,.032,.041],[0,-.06,.065],0xa2bcbf);
-  port(device,'E.signal',[-.055,-.06,.10],0xcb6c51);port(device,'E.return',[.055,-.06,.10],0x4c6177);
+  symbols.push(circuit(device,'logic-source',['E.signal',-.055],['E.return',.055],-.06,.10));
   label('LOGICAL PLC OUTPUT · '+(state.reading||'NO SIGNAL'),[0,-.026,.095],.34,device,true);
   label('SIGNAL        RETURN',[0,-.095,.105],.23,device,true);
  }else if(state?.mode==='do'){
-  // This plate is the ideal resistor abstraction; the specimen has no anchors.
+  // The flat resistor symbol is ideal; the photographed specimen has no anchors.
   device.name='ideal-do-load-nodes';device.position.set(ex,ey,0);
-  box(device,[.233,.031,.012],[0,-.06,.085],0xa2bcbf);
-  port(device,'E.signal',[-.055,-.06,.10],0xcb6c51);port(device,'E.return',[.055,-.06,.10],0x4c6177);
+  symbols.push(circuit(device,'resistor',['E.signal',-.055],['E.return',.055],-.06,.10));
   label('IDEAL RESISTIVE LOAD · '+(state.reading||'NO SIGNAL'),[0,-.023,.107],.355,device,true);
   label('SIGNAL         RETURN',[0,-.092,.108],.21,device,true);
   rh25Model??=buildRh25Exterior();
@@ -136,10 +164,9 @@ export async function createLightBenchScene(container,project){
   label('RH-25 · 未接线',[rx,ry-.067,.12],.215,group,true);
  }
  if(state?.mode==='do'){
- // Preserve both original logic anchors exactly, on a separate flat teaching plate.
+ // Preserve both original logic anchors on a separate schematic symbol.
  const supply=new THREE.Group();supply.name='ideal-do-bank-power-nodes';supply.position.set(ex,ey-.25,0);group.add(supply);
- box(supply,[.19,.028,.011],[0,0,.046],0xa2bcbf);
- port(supply,'P.plus',[-.065,0,.06],0xcb6c51);port(supply,'P.common',[.065,0,.06],0x4c6177);
+ symbols.push(circuit(supply,'dc-source',['P.plus',-.065],['P.common',.065],0,.06));
  label('IDEAL BANK SUPPLY', [0,.031,.072],.22,supply,true);
  label('+                 RETURN', [0,-.028,.073],.185,supply,true);
  unoModel??=createExterior('phoenix-uno-ps-2902991',(model,helpers)=>placePhoenixSupplyExterior(model,helpers));
@@ -150,7 +177,7 @@ export async function createLightBenchScene(container,project){
  label('UNO 24 V · 未接线',[sx,sy-.125,.105],.265,group,true);
  port(terminal,'T.supply',[0,0,.03],0x7650a2);label('BANK +',[0,.05,.03],.10,terminal);
  }
- applyPhotoDevices();group.updateMatrixWorld(true);container.dataset.modelCount=state?.mode==='do'?'6':['di','ao','ai'].includes(state?.mode)?'4':'3';container.dataset.mode=state?.mode||'ao';container.dataset.anchorScope='logical-groups-no-pin-coordinates';fit();
+ container.dataset.circuitSymbols=symbols.join(',');applyPhotoDevices();group.updateMatrixWorld(true);container.dataset.modelCount=state?.mode==='do'?'6':['di','ao','ai'].includes(state?.mode)?'4':'3';container.dataset.mode=state?.mode||'ao';container.dataset.anchorScope='logical-groups-no-pin-coordinates';fit();
  }
  function rebuildUdp(){
  const lx=compact?0:-.36,ly=compact?.32:.10,ex=compact?0:.36,ey=compact?-.30:.10;
@@ -232,7 +259,7 @@ export async function createLightBenchScene(container,project){
  if(!deviceTargets.has(focusedDevice))focusedDevice=null;
  const nextToolbarSignature=JSON.stringify([representations,photoSlots.map(slot=>[slot.id,slot.name])]);if(nextToolbarSignature===toolbarSignature)return;toolbarSignature=nextToolbarSignature;
  const toolbarHadFocus=toolbar.contains(document.activeElement),previousFocus=document.activeElement?.dataset?.deviceFocus;
- toolbar.replaceChildren();const status=document.createElement('p');status.className='lightbench-photo-status';status.setAttribute('role','status');status.textContent=statuses.join('；')+'。设备可分别放大，显示比例不统一；放大时隐藏其他设备和连线。'+(state?.mode==='ao'?'DS1054Z 仅供外观对照；信号及配对 Return 接到独立的逻辑输入，不对应示波器实体端口。等效负载仅用于仿真计算，不是 DS1054Z 的设置。':state?.mode==='ai'?'Agilent 81150A Option 002 仅作静态外观参考，未接线。信号与配对 Return 来自独立理想源节点，不对应实物 BNC；不验证实际输出、负载、共模限制或设备兼容性。':state?.mode==='di'?'Siemens 仅作静态外观参考，未接线，背面止于 DIN 导轨凹槽与卡扣的外观。外设连线终止于独立逻辑节点，不对应 PLC 实体端子，也不确认设备兼容性。':state?.mode==='do'?'Phoenix UNO-PS 2902991 额定 24 V，外观模型未接线，指示灯静态。实验的 5–30 V 参数只改变独立的理想电源，不控制该实物，也不表示端子或兼容性。Vishay Dale RH-25 也是静态外观参考，未接线；不代表实验阻值、功率、散热条件或实物适用性。':state?.mode==='udp'?'Dell 仅供外观对照，未接线；网线止于独立 PC NIC 教学节点，不对应 Dell 背板的 RJ45'+(state.topology==='switch'?'。Moxa EDS-205A 同样未接线，指示灯静态；网线止于逻辑交换节点，不对应实物端口。':'。')+'本示意不验证实机兼容性。':'外设连线是功能指示，不是插入动作。GBH/IRC若显示防尘帽，端点只标示帽位。');toolbar.append(status);
+ toolbar.replaceChildren();const status=document.createElement('p');status.className='lightbench-photo-status';status.setAttribute('role','status');status.textContent=statuses.join('；')+'。设备可分别放大，显示比例不统一；放大时隐藏其他设备和连线。'+(['ao','ai','di','do'].includes(state?.mode)?'线缆接到电路符号上的仿真节点，不插入实物模型。':'')+''+(state?.mode==='ao'?'DS1054Z 仅供外观对照；信号及配对 Return 接到独立的逻辑输入，不对应示波器实体端口。等效负载仅用于仿真计算，不是 DS1054Z 的设置。':state?.mode==='ai'?'Agilent 81150A Option 002 仅作静态外观参考，未接线。信号与配对 Return 来自独立理想源节点，不对应实物 BNC；不验证实际输出、负载、共模限制或设备兼容性。':state?.mode==='di'?'Siemens 仅作静态外观参考，未接线，背面止于 DIN 导轨凹槽与卡扣的外观。外设连线终止于独立逻辑节点，不对应 PLC 实体端子，也不确认设备兼容性。':state?.mode==='do'?'Phoenix UNO-PS 2902991 额定 24 V，外观模型未接线，指示灯静态。实验的 5–30 V 参数只改变独立的理想电源，不控制该实物，也不表示端子或兼容性。Vishay Dale RH-25 也是静态外观参考，未接线；不代表实验阻值、功率、散热条件或实物适用性。':state?.mode==='udp'?'Dell 仅供外观对照，未接线；网线止于独立 PC NIC 教学节点，不对应 Dell 背板的 RJ45'+(state.topology==='switch'?'。Moxa EDS-205A 同样未接线，指示灯静态；网线止于逻辑交换节点，不对应实物端口。':'。')+'本示意不验证实机兼容性。':'外设连线是功能指示，不是插入动作。GBH/IRC若显示防尘帽，端点只标示帽位。');toolbar.append(status);
  const sources={light:['NovaCor Light','22241195047959-NovaCor-Light'],gbh:['GBH V3','360034815313-Global-Bus-Hub'],irc:['IRC Switch V2','360034814853-IRC-Switch']};const refs=document.createElement('p');refs.className='lightbench-photo-status';refs.append('外观参考：');for(const kind of new Set(photoSlots.map(slot=>slot.kind))){const link=document.createElement('a');if(kind==='plc'){
   link.href=siemensReference.document;link.textContent='Siemens '+siemensReference.sku+' 官方实物照片（PDF 封面）';link.target='_blank';link.rel='noopener';refs.append(link);
   const photo=link.cloneNode();photo.href=siemensReference.rearPhoto;photo.textContent=' · 同型号背面近照';refs.append(photo);continue;
@@ -302,6 +329,6 @@ export async function createLightBenchScene(container,project){
  const lost=e=>{e.preventDefault();active=false;cancelAnimationFrame(frame);frame=0;container.dataset.loaded='false';container.dispatchEvent(new CustomEvent('lightbench-scene-error'));};renderer.domElement.addEventListener('webglcontextlost',lost);
  // A single static readiness frame is independent of stale intersection delivery.
  // It does not start animation, and is requested only for the selected lesson.
- return {paintStatic(){cancelAnimationFrame(frame);frame=0;render(true);},update(s,p=null){const changed=state?.mode!==s.mode||state?.reading!==s.reading||state?.topology!==s.topology;state=s;phase=p;if(!layout||changed)rebuild();invalidate();},setActive(v){active=!!v;controls.enabled=active;if(!active){cancelAnimationFrame(frame);frame=0;}else invalidate();},fit,dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);ro.disconnect();document.removeEventListener('visibilitychange',visibility);renderer.domElement.removeEventListener('webglcontextlost',lost);controls.dispose();clearLayout();scopeModel?.owned.forEach(resource=>resource.dispose());scopeModel=null;plcModel?.resources.forEach(resource=>resource.dispose());plcModel=null;unoModel?.resources.forEach(resource=>resource.dispose());unoModel=null;rh25Model?.dispose();rh25Model=null;moxaModel?.dispose();moxaModel=null;generatorModel?.resources.forEach(resource=>resource.dispose());generatorModel=null;dellModel?.dispose();dellModel=null;sfpModel?.dispose();sfpModel=null;opticModel?.dispose();opticModel=null;delete container.dataset.scopeModel;delete container.dataset.plcModel;delete container.dataset.unoModel;delete container.dataset.rh25Model;delete container.dataset.moxaModel;delete container.dataset.generatorModel;delete container.dataset.dellModel;delete container.dataset.sfpModel;delete container.dataset.opticModel;delete container.dataset.wiresVisible;for(const lease of leases.values())lease.release();toolbar.remove();renderer.dispose();renderer.domElement.remove();container.dataset.loaded='false';}};
+ return {paintStatic(){cancelAnimationFrame(frame);frame=0;render(true);},update(s,p=null){const changed=state?.mode!==s.mode||state?.reading!==s.reading||state?.topology!==s.topology;state=s;phase=p;if(!layout||changed)rebuild();invalidate();},setActive(v){active=!!v;controls.enabled=active;if(!active){cancelAnimationFrame(frame);frame=0;}else invalidate();},fit,dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);ro.disconnect();document.removeEventListener('visibilitychange',visibility);renderer.domElement.removeEventListener('webglcontextlost',lost);controls.dispose();clearLayout();scopeModel?.owned.forEach(resource=>resource.dispose());scopeModel=null;plcModel?.resources.forEach(resource=>resource.dispose());plcModel=null;unoModel?.resources.forEach(resource=>resource.dispose());unoModel=null;rh25Model?.dispose();rh25Model=null;moxaModel?.dispose();moxaModel=null;generatorModel?.resources.forEach(resource=>resource.dispose());generatorModel=null;dellModel?.dispose();dellModel=null;sfpModel?.dispose();sfpModel=null;opticModel?.dispose();opticModel=null;delete container.dataset.scopeModel;delete container.dataset.plcModel;delete container.dataset.unoModel;delete container.dataset.rh25Model;delete container.dataset.moxaModel;delete container.dataset.generatorModel;delete container.dataset.dellModel;delete container.dataset.sfpModel;delete container.dataset.opticModel;delete container.dataset.wiresVisible;delete container.dataset.circuitSymbols;for(const lease of leases.values())lease.release();toolbar.remove();renderer.dispose();renderer.domElement.remove();container.dataset.loaded='false';}};
 }
 
