@@ -79,3 +79,23 @@ for(const width of [1280,390])test(`DP832 photographed rear is isolated and pres
  await page.locator(id('view-reset')).click();await stage.scrollIntoViewIfNeeded();
  await expect(stage).toHaveAttribute('data-view','front');await expect(stage).toHaveAttribute('data-rendered-wire-count','4');await expect(page.locator(id('current'))).toHaveText('24 mA');
 });
+
+for(const width of [1280,390])test(`RH-25 photo view keeps simulated GTDO circuit separate at ${width}`,async({page})=>{
+ await page.setViewportSize({width,height:880});await open(page,'#rtds-presentation-17');
+ const stage=page.locator(id('scene')),ref=page.locator(id('view-rh25'));
+ await expect(stage).toHaveAttribute('data-loaded','true');
+ await page.locator(id('example-correct')).click();await page.locator(id('power')).click();await page.locator(id('logic')).click();
+ await stage.scrollIntoViewIfNeeded();await expect(stage).toHaveAttribute('data-rendered-wire-count','4');
+ const qa=process.env.GTDO_PHOTO_QA_DIR;
+ if(qa){await mkdir(qa,{recursive:true});await stage.screenshot({path:`${qa}/b45-overview-${width}.png`});}
+ await ref.click();
+ await expect(stage).toHaveAttribute('data-rh25','isolated');await expect(stage).toHaveAccessibleName(/RH-25.*未接线/);
+ await expect(page.locator(id('rh25-photo'))).toHaveAttribute('href',/tzYAAeSwFztopgyP/);
+ await expect(page.locator(id('labels'))).toBeHidden();await expect(stage).toHaveAttribute('data-rendered-wire-count','0');
+ await expect(stage).toHaveAttribute('data-triangles',/^[1-9]\d+$/);await expect(page.locator(id('animate'))).toBeDisabled();
+ if(qa)await stage.screenshot({path:`${qa}/b45-rh25-${width}.png`});
+ await page.locator(id('view-reset')).click();await stage.scrollIntoViewIfNeeded();
+ await expect(stage).toHaveAttribute('data-rh25','hidden');await expect(stage).toHaveAttribute('data-rendered-wire-count','4');
+ await expect(page.locator(id('current'))).toHaveText('24 mA');await expect(ref).toHaveAttribute('aria-pressed','false');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});

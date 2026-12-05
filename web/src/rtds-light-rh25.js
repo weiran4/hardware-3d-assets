@@ -71,15 +71,18 @@ export function buildRh25Exterior(){
   cylinder(.00108,.00688,nickel,sign*.01706);
   const blade=rounded(.00572,.00285,.00085);blade.holes.push(bore(.00066));
   const lug=flat(blade,.00064,contact,end,'opposing-eye-terminal',.00009);
+  // On this photographed version the solder eye lies nearly edge-on in the label view.
+  lug.rotation.x=0;
   lug.position.set(sign*.02169,.00550,0);
  }
  if(globalThis.document){
   const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=254;
   const c=canvas.getContext('2d');
   if(c){
-   c.fillStyle='#382a17';c.font='700 124px monospace';c.textAlign='center';c.textBaseline='middle';
-   // Original identity marking only: the photographed resistance/rating are not a lesson input.
-   c.fillText('DALE RH-25',512,130);
+   c.fillStyle='#382a17';c.font='700 92px monospace';c.textAlign='left';c.textBaseline='middle';
+   // Re-letter the specimen identifier; omit factory codes and keep its rating out of the simulator.
+   c.fillText('DALE RH-25 25W',120,83);
+   c.fillText('100Ω 1%',120,176);
    const texture=own(new THREE.CanvasTexture(canvas));texture.colorSpace=THREE.SRGBColorSpace;
    const text=mesh(new THREE.PlaneGeometry(.0234,.0058),own(new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false})),group,'original-part-mark');
    text.rotation.x=-Math.PI/2;text.position.set(0,.01384,0);

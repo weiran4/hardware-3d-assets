@@ -14,7 +14,13 @@ test('RH-25 geometry models the photographed resistor, not circuit endpoints',()
   assert.equal(ears.length,2);
   assert.ok(ears[0].position.x*ears[1].position.x<0&&ears[0].position.z*ears[1].position.z<0);
   for(const ear of ears)assert.equal(ear.geometry.parameters.shapes.holes.length,1);
-  assert.equal(part('opposing-visual-solder-ends').children.length,2);
+  const solderEnds=part('opposing-visual-solder-ends').children;
+  assert.equal(solderEnds.length,2);
+  for(const end of solderEnds){
+   const lug=end.getObjectByName('opposing-eye-terminal');
+   assert.equal(lug.rotation.x,0);
+   assert.equal(lug.geometry.parameters.shapes.holes.length,1);
+  }
   assert.equal(part('ribbed-anodized-profile').geometry.parameters.shapes.holes.length,0);
   assert.match(rh25Reference.photo,/ebayimg\.com/);
   group.traverse(o=>assert.ok(!o.userData.sid&&!o.userData.anchor&&!o.userData.endpoint));

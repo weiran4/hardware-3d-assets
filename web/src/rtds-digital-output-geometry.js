@@ -11,34 +11,40 @@ export function createOutputAssembly(template,bankNumber=1){
  }
  const group=new THREE.Group(),ownedGeometry=new Set(),ownedMaterials=new Set(),anchors={};group.name='digital-output-lab';
  const material=(color,extra={})=>{const m=new THREE.MeshStandardMaterial({color,roughness:.65,...extra});ownedMaterials.add(m);return m;};
- const paint=material(0xe0e6e3),ink=material(0x263741),metal=material(0x9ba8ab,{metalness:.55,roughness:.38}),green=material(0x25724f),blue=material(0x32647e),red=material(0xc85143),ceramic=material(0xd5bb83);
+ const paint=material(0xe0e6e3),ink=material(0x263741),metal=material(0x9ba8ab,{metalness:.55,roughness:.38}),blue=material(0x32647e),red=material(0xb8483d);
  function mesh(geo,mat,parent=group){ownedGeometry.add(geo);const m=new THREE.Mesh(geo,mat);parent.add(m);return m;}
  function box(size,pos,mat=paint,parent=group){const m=mesh(new THREE.BoxGeometry(...size),mat,parent);m.position.fromArray(pos);return m;}
  function node(pos,parent=group,name=''){const n=new THREE.Object3D();n.position.fromArray(pos);n.name=name;parent.add(n);return n;}
  function cylinder(r,depth,pos,mat,parent){const m=mesh(new THREE.CylinderGeometry(r,r,depth,20),mat,parent);m.rotation.x=Math.PI/2;m.position.fromArray(pos);return m;}
- function device(name,pos){const g=new THREE.Group();g.name=name;g.position.fromArray([pos[0]+shift,pos[1],pos[2]]);g.rotation.y=-.10;g.userData={origin:'original-illustrative',mechanicalAccuracy:'functional teaching equipment; no manufacturer rating or mating claim'};group.add(g);return g;}
+ function device(name,pos){const g=new THREE.Group();g.name=name;g.position.fromArray([pos[0]+shift,pos[1],pos[2]]);g.rotation.y=-.10;g.userData={origin:'schematic-symbol',mechanicalAccuracy:'circuit symbol, not a physical device'};group.add(g);return g;}
  board.rotation.set(Math.PI/2,0,0);board.position.set(.102,.005,0);group.add(board);
  const shift=bankNumber===2?-.23:0;
  for(const [name,{source,portId,contactLabel}]of Object.entries(sources)){anchors[name]=node([0,0,0],source,name);anchors[name].userData={portId,contactLabel,sourceSid:source.userData.sid,mapping:'functional-illustration'};}
  box([.43,.009,.20],[0,-.118,.012],material(0xdce4e1));for(const x of [.065,.14]){box([.014,.013,.064],[x,-.106,.008],metal);box([.006,.065,.007],[x,-.074,-.008],metal);}
- const devices={load:device('resistive-load-box',[-.112,.037,.024]),supply:device('external-dc-supply',[-.112,-.075,.024])};
+ // Keep exact anchor positions, but replace invented equipment with flat circuit notation.
+ const devices={load:device('schematic-resistive-load',[-.112,.037,.024]),supply:device('schematic-ideal-dc-source',[-.112,-.075,.024])};
  const load=devices.load,supply=devices.supply;
- box([.096,.087,.044],[0,0,0],paint,load);box([.084,.071,.003],[0,.002,.024],ink,load);
- // Open-window resistor module, guarded terminal strip, and illustrative ammeter.
- box([.073,.020,.012],[-.002,-.018,.031],ceramic,load);for(let i=0;i<9;i++)box([.001,.022,.013],[-.03+i*.007,-.018,.032],metal,load);
- for(const x of [-.040,.040]){box([.009,.003,.003],[x,-.018,.032],metal,load);cylinder(.002,.003,[x,-.018,.035],metal,load);}
- box([.048,.028,.004],[-.009,.022,.029],paint,load);box([.042,.021,.002],[-.009,.022,.032],material(0xdbe6d6),load);
- for(let i=0;i<5;i++)box([.001,.004,.001],[-.027+i*.009,.029,.034],ink,load);
- const needle=new THREE.Group();needle.position.set(-.009,.014,.036);load.add(needle);box([.0012,.017,.001],[0,.0085,0],red,needle);
- const indicator=cylinder(.004,.002,[.031,.025,.032],material(0x657b70),load);
- for(const x of [-.043,.043])for(const y of [-.038,.040])cylinder(.002,.002,[x,y,.025],metal,load);
- // Flat electrical teaching tile; retain exact original external-source anchors.
- const tile=material(0xa0b9c3);
- box([.103,.048,.004],[0,0,.011],tile,supply);
- for(const y of [-.016,.014])box([.043,.0018,.001],[.020,y,.014],ink,supply);
- const supplyLed=cylinder(.0025,.002,[-.022,0,.016],material(0x657b70),supply);
- function terminal(parent,pos,color,name){box([.014,.015,.013],[pos[0]-.003,pos[1],pos[2]-.005],green,parent);cylinder(.0032,.002,pos,metal,parent);box([.004,.0008,.0008],[pos[0],pos[1],pos[2]+.0011],ink,parent);const ring=mesh(new THREE.TorusGeometry(.005,.001,6,20),color,parent);ring.position.fromArray([pos[0],pos[1],pos[2]+.001]);const a=node([pos[0],pos[1],pos[2]+.002],parent,name);a.userData.mapping='functional-illustration';return a;}
- anchors.loadIn=terminal(load,[.048,.015,.034],blue,'loadIn');anchors.loadReturn=terminal(load,[.048,-.025,.034],ink,'loadReturn');anchors.plus=terminal(supply,[.048,.014,.029],red,'plus');anchors.minus=terminal(supply,[.048,-.016,.029],ink,'minus');
+ const resistor=material(0x263741),sourceMark=material(0x263741);
+ function line(parent,name,xy,z,mat,stroke=.0017){
+  const [x1,y1,x2,y2]=xy,dx=x2-x1,dy=y2-y1;
+  const m=box([Math.hypot(dx,dy)+stroke,stroke,.00048],[(x1+x2)/2,(y1+y2)/2,z],mat,parent);
+  m.name=name;m.rotation.z=Math.atan2(dy,dx);return m;
+ }
+ const loadZ=.034,sourceZ=.029,r=.014;
+ for(const [x,y] of [[-.012,.009],[-.012,-.019]]){
+  const end=y>0?.015:-.025;
+  line(load,'resistor-lead',[x,y,x,end],loadZ,ink);
+  line(load,'resistor-lead',[x,end,.048,end],loadZ,ink);
+ }
+ for(const xy of [[-.020,.009,-.004,.009],[-.020,-.019,-.004,-.019],[-.020,-.019,-.020,.009],[-.004,-.019,-.004,.009]])line(load,'iec-resistor-outline',xy,loadZ,resistor);
+ const circle=mesh(new THREE.RingGeometry(r-.0017,r,48),sourceMark,supply);circle.name='iec-source-circle';circle.position.set(-.012,-.001,sourceZ);
+ for(const y of [-.016,.014])line(supply,'source-lead',[-.012,y,.048,y],sourceZ,ink);
+ for(const xy of [[-.015,.005,-.009,.005],[-.012,.002,-.012,.008],[-.015,-.007,-.009,-.007]])line(supply,'source-polarity',xy,sourceZ,ink);
+ function terminal(parent,pos,color,name){
+  const pad=cylinder(.0036,.0008,pos,color,parent);pad.name='schematic-junction';
+  const a=node([pos[0],pos[1],pos[2]+.002],parent,name);a.userData.mapping='functional-illustration';return a;
+ }
+ anchors.loadIn=terminal(load,[.048,.015,loadZ],blue,'loadIn');anchors.loadReturn=terminal(load,[.048,-.025,loadZ],ink,'loadReturn');anchors.plus=terminal(supply,[.048,.014,sourceZ],red,'plus');anchors.minus=terminal(supply,[.048,-.016,sourceZ],ink,'minus');
  anchors.loadLabel=node([-.112+shift,.110,.024]);anchors.supplyLabel=node([-.112+shift,-.108,.024]);anchors.boardLabel=node([.102,.123,.015]);
  if(bankNumber===2){group.updateMatrixWorld(true);for(const name of ['output','vplus','vminus'])group.attach(anchors[name]);board.visible=false;}
  group.updateMatrixWorld(true);const world=n=>n.getWorldPosition(new THREE.Vector3()),cables={};
@@ -55,9 +61,8 @@ export function createOutputAssembly(template,bankNumber=1){
   const current=state.power===true&&state.logic===true&&complete&&result?.status==='ready'&&result?.flow===true;
   const animate=current&&Number.isFinite(phase)&&phase>=0&&phase<=1;
   for(const [id,c]of Object.entries(cables)){c.mesh.visible=wires.has(id);c.pulse.visible=animate&&c.mesh.visible&&id!=='conflict';if(c.pulse.visible)c.pulse.position.copy(c.curve.getPoint(id==='reference'?1-phase:phase));}
-  needle.rotation.z=current?-.7:.7;
-  indicator.material.color.setHex(current?0x44b779:0x657b70);indicator.material.emissive.setHex(current?0x24824f:0);indicator.material.emissiveIntensity=.65;
-  supplyLed.material.color.setHex(state.power?0x44b779:0x657b70);supplyLed.material.emissive.setHex(state.power?0x24824f:0);supplyLed.material.emissiveIntensity=.45;
+  resistor.color.setHex(current?0x186d48:0x263741);
+  sourceMark.color.setHex(state.power?0x186d48:0x263741);
   group.userData.loadActive=current;group.userData.flow=animate;group.userData.logic=!!state.logic;group.updateMatrixWorld(true);
  }
  update({power:false,logic:false,wires:[]},{flow:false},null);
