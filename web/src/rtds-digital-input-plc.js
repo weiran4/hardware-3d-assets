@@ -3,16 +3,18 @@ import * as THREE from 'three';
 export const siemensReference=Object.freeze({
  model:'SIMATIC S7-1200 CPU 1212C DC/DC/DC',sku:'6ES7212-1AE40-0XB0',dimensionsMm:[90,100,75],
  photo:'https://www.plcdepartment.com/products/6es7212-1ae40-0xb0',
+ rearPhoto:'https://i.ebayimg.com/images/g/2zoAAOSw8RNlzp3y/s-l1600.webp',
+ rearSpecimen:'https://www.ebay.com/itm/285794049247',
  document:'https://cache.industry.siemens.com/dl/files/752/109955752/att_1268341/v1/SIMATIC_S7-1200_CPU_6ES7212-1AE40-0XB0_DI_FA_EPD00042.01.pdf#page=1'
 });
 
 // Original profile/door geometry. The photographed machine's closed outer
 // shape is distinct from the simulated output nodes placed beside it.
 export function placeSiemensPlc(plc,{box,mesh,material,mark}){
- plc.userData={...siemensReference,origin:'original-photo-grounded',mechanicalAccuracy:'front and observed oblique exterior only'};
+ plc.userData={...siemensReference,origin:'original-photo-grounded',mechanicalAccuracy:'photographed front and mounting rear; no connector pin map'};
  const body=material(0x43515e),door=material(0x526071),rim=material(0x697887),deep=material(0x242e39);
  const darkWindow=material(0x25332c),turquoise=material(0x108c8e);
- const outline=[[-.0365,-.049],[.027,-.049],[.0373,-.039],[.0373,.035],[.024,.049],[.021,.049],[.019,.041],[-.003,.041],[-.005,.049],[-.0365,.049]];
+ const outline=[[-.0365,-.049],[.027,-.049],[.0373,-.039],[.0373,.035],[.024,.049],[.021,.049],[.019,.041],[-.003,.041],[-.005,.049],[-.034,.049],[-.034,.021],[-.028,.018],[-.028,-.018],[-.034,-.021],[-.034,-.049]];
  const shape=new THREE.Shape(outline.map(([z,y])=>new THREE.Vector2(-z,y)));
  const geo=new THREE.ExtrudeGeometry(shape,{depth:.088,bevelEnabled:true,bevelThickness:.001,bevelSize:.001,bevelSegments:2});
  geo.rotateY(Math.PI/2);geo.translate(-.044,0,0);
@@ -56,4 +58,39 @@ export function placeSiemensPlc(plc,{box,mesh,material,mark}){
   box([.0038,.0007,.003],[x,.050,-.023],deep,plc);
  }
  for(const x of [-.045,.045])for(const y of [.021,.027,.033])box([.0005,.002,.016],[x,y,-.007],deep,plc);
+ // The verified 2021 6ES7212-1AE40-0XB0 specimen has two retention clips,
+ // proud housing shoulders and a central DIN-channel recess, not a rear I/O panel.
+ const rear=new THREE.Group();rear.name='plc-photo-rear-mounting';rear.rotation.y=Math.PI;plc.add(rear);
+ rear.userData={physicalHookups:false,reference:'2021 exact order code'};
+ const back=material(0x3f4b53),clip=material(0x919282),clipShade=material(0x666c63),shadow=material(0x232b2e);
+ function slab(name,x,y,w,h,z,depth,holes){
+  const s=new THREE.Shape();s.moveTo(-w/2,-h/2);s.lineTo(w/2,-h/2);s.lineTo(w/2,h/2);s.lineTo(-w/2,h/2);s.closePath();
+  for(const [cx,cy,r,square] of holes){
+   const p=new THREE.Path();
+   if(square){p.moveTo(cx-r,cy-r);p.lineTo(cx-r,cy+r);p.lineTo(cx+r,cy+r);p.lineTo(cx+r,cy-r);p.closePath();}
+   else p.absarc(cx,cy,r,0,Math.PI*2,true);
+   s.holes.push(p);
+  }
+  const m=mesh(new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:false,curveSegments:8}),back,rear);
+  m.position.set(x,y,z);m.name=name;return m;
+ }
+ const topHoles=[[-.036,.004,.0017,true],[.031,.006,.0029,false]];
+ const bottomHoles=[[-.036,-.006,.0019,true],[-.030,.002,.0029,false],[.033,.002,.003,false]];
+ slab('plc-upper-rear-shoulder',0,.035,.083,.027,.0337,.0033,topHoles);
+ slab('plc-lower-rear-shoulder',0,-.035,.083,.027,.0337,.0033,bottomHoles);
+ for(const [y,holes]of [[.035,topHoles],[-.035,bottomHoles]])for(const [x,dy,r,square]of holes){
+  if(square)box([r*2,r*2,.00025],[x,y+dy,.03485],shadow,rear);
+  else{const n=mesh(new THREE.CircleGeometry(r*.99,20),shadow,rear);n.position.set(x,y+dy,.035);}
+ }
+ box([.080,.030,.0008],[0,0,.02945],back,rear).name='plc-din-channel-floor';
+ for(const x of [-.038,.038])for(const y of [.010,-.001,-.013])box([.0036,.0035,.0012],[x,y,.0302],shadow,rear).name='plc-din-channel-mold-recess';
+ for(const y of [.034,-.032]){
+  const latch=new THREE.Group();latch.name='plc-rear-din-latch';latch.position.set(.0017,y,.0367);latch.rotation.z=y>0?0:Math.PI;rear.add(latch);
+  box([.010,.025,.0013],[0,0,.0005],clipShade,latch);
+  box([.008,.021,.0016],[0,.0008,.0013],clip,latch);
+  box([.0053,.0057,.00045],[0,-.001,.0023],shadow,latch);
+  box([.0027,.0062,.0017],[0,-.001,.0026],clipShade,latch);
+  box([.0042,.0024,.0016],[0,.0078,.0019],clipShade,latch);
+  box([.0113,.0028,.0016],[0,-.012,.0011],clip,latch);
+ }
 }

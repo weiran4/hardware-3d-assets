@@ -163,3 +163,17 @@ test('GTDI uses the sculpted vent deck and angled input face of the exact UNO 29
  assert.notEqual(s.getObjectByName('uno-dc-ok-lens').material.emissive.getHex(),0);
  a.dispose();
 });
+
+test('CPU 1212C rear matches the reference DIN recess and two latches without wire anchors',()=>{
+ const a=assembly(),plc=a.devices.source;
+ try{
+  const rear=plc.getObjectByName('plc-photo-rear-mounting');
+  assert.equal(rear.userData.physicalHookups,false);
+  assert.equal(rear.children.filter(n=>n.name==='plc-rear-din-latch').length,2);
+  for(const [name,count] of [['plc-upper-rear-shoulder',2],['plc-lower-rear-shoulder',3]]){
+   assert.equal(rear.getObjectByName(name).geometry.parameters.shapes.holes.length,count);
+  }
+  assert.ok(rear.getObjectByName('plc-din-channel-floor').position.z<rear.getObjectByName('plc-upper-rear-shoulder').position.z);
+  for(const anchor of Object.values(a.anchors))for(let n=anchor;n;n=n.parent)assert.notEqual(n,rear);
+ }finally{a.dispose();}
+});

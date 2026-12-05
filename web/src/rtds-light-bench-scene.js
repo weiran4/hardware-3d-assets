@@ -114,7 +114,7 @@ export async function createLightBenchScene(container,project){
   const plcX=ex+(compact?0:.27),plcY=ey-(compact?.25:.29);
   plc.position.set(plcX,plcY,0);plc.scale.setScalar(2.04);plc.rotation.set(-.025,-.23,0);group.add(plc);
   container.dataset.plcModel=plc.name;
-  photoSlots.push({kind:'plc',host:plc,id:'plc',name:'Siemens S7-1200 CPU 1212C 外观'});
+  photoSlots.push({kind:'plc',host:plc,id:'plc',name:'Siemens S7-1200 CPU 1212C 外观',views:[['plc','放大 Siemens S7-1200 CPU 1212C 外观'],['plc-rear','看 Siemens PLC 背面']]});
   label('SIEMENS 1212C · NO WIRES',[plcX,plcY-.114,.095],.245,group,true);
   device.name='ideal-plc-output-nodes';device.position.set(ex,ey,0);
   box(device,[.245,.032,.041],[0,-.06,.065],0xa2bcbf);
@@ -232,9 +232,10 @@ export async function createLightBenchScene(container,project){
  if(!deviceTargets.has(focusedDevice))focusedDevice=null;
  const nextToolbarSignature=JSON.stringify([representations,photoSlots.map(slot=>[slot.id,slot.name])]);if(nextToolbarSignature===toolbarSignature)return;toolbarSignature=nextToolbarSignature;
  const toolbarHadFocus=toolbar.contains(document.activeElement),previousFocus=document.activeElement?.dataset?.deviceFocus;
- toolbar.replaceChildren();const status=document.createElement('p');status.className='lightbench-photo-status';status.setAttribute('role','status');status.textContent=statuses.join('；')+'。设备可分别放大，显示比例不统一；放大时隐藏其他设备和连线。'+(state?.mode==='ao'?'DS1054Z 仅供外观对照；信号及配对 Return 接到独立的逻辑输入，不对应示波器实体端口。等效负载仅用于仿真计算，不是 DS1054Z 的设置。':state?.mode==='ai'?'Agilent 81150A Option 002 仅作静态外观参考，未接线。信号与配对 Return 来自独立理想源节点，不对应实物 BNC；不验证实际输出、负载、共模限制或设备兼容性。':state?.mode==='di'?'Siemens 仅作静态外观参考，未接线，背面未还原。外设连线终止于独立逻辑节点，不对应 PLC 实体端子，也不确认设备兼容性。':state?.mode==='do'?'Phoenix UNO-PS 2902991 额定 24 V，外观模型未接线，指示灯静态。实验的 5–30 V 参数只改变独立的理想电源，不控制该实物，也不表示端子或兼容性。Vishay Dale RH-25 也是静态外观参考，未接线；不代表实验阻值、功率、散热条件或实物适用性。':state?.mode==='udp'?'Dell 仅供外观对照，未接线；网线止于独立 PC NIC 教学节点，不对应 Dell 背板的 RJ45'+(state.topology==='switch'?'。Moxa EDS-205A 同样未接线，指示灯静态；网线止于逻辑交换节点，不对应实物端口。':'。')+'本示意不验证实机兼容性。':'外设连线是功能指示，不是插入动作。GBH/IRC若显示防尘帽，端点只标示帽位。');toolbar.append(status);
+ toolbar.replaceChildren();const status=document.createElement('p');status.className='lightbench-photo-status';status.setAttribute('role','status');status.textContent=statuses.join('；')+'。设备可分别放大，显示比例不统一；放大时隐藏其他设备和连线。'+(state?.mode==='ao'?'DS1054Z 仅供外观对照；信号及配对 Return 接到独立的逻辑输入，不对应示波器实体端口。等效负载仅用于仿真计算，不是 DS1054Z 的设置。':state?.mode==='ai'?'Agilent 81150A Option 002 仅作静态外观参考，未接线。信号与配对 Return 来自独立理想源节点，不对应实物 BNC；不验证实际输出、负载、共模限制或设备兼容性。':state?.mode==='di'?'Siemens 仅作静态外观参考，未接线，背面止于 DIN 导轨凹槽与卡扣的外观。外设连线终止于独立逻辑节点，不对应 PLC 实体端子，也不确认设备兼容性。':state?.mode==='do'?'Phoenix UNO-PS 2902991 额定 24 V，外观模型未接线，指示灯静态。实验的 5–30 V 参数只改变独立的理想电源，不控制该实物，也不表示端子或兼容性。Vishay Dale RH-25 也是静态外观参考，未接线；不代表实验阻值、功率、散热条件或实物适用性。':state?.mode==='udp'?'Dell 仅供外观对照，未接线；网线止于独立 PC NIC 教学节点，不对应 Dell 背板的 RJ45'+(state.topology==='switch'?'。Moxa EDS-205A 同样未接线，指示灯静态；网线止于逻辑交换节点，不对应实物端口。':'。')+'本示意不验证实机兼容性。':'外设连线是功能指示，不是插入动作。GBH/IRC若显示防尘帽，端点只标示帽位。');toolbar.append(status);
  const sources={light:['NovaCor Light','22241195047959-NovaCor-Light'],gbh:['GBH V3','360034815313-Global-Bus-Hub'],irc:['IRC Switch V2','360034814853-IRC-Switch']};const refs=document.createElement('p');refs.className='lightbench-photo-status';refs.append('外观参考：');for(const kind of new Set(photoSlots.map(slot=>slot.kind))){const link=document.createElement('a');if(kind==='plc'){
-  link.href=siemensReference.document;link.textContent='Siemens '+siemensReference.sku+' 官方实物照片（PDF 封面）';link.target='_blank';link.rel='noopener';refs.append(link);continue;
+  link.href=siemensReference.document;link.textContent='Siemens '+siemensReference.sku+' 官方实物照片（PDF 封面）';link.target='_blank';link.rel='noopener';refs.append(link);
+  const photo=link.cloneNode();photo.href=siemensReference.rearPhoto;photo.textContent=' · 同型号背面近照';refs.append(photo);continue;
  }if(kind==='uno'){
   link.href=phoenixReferences.supply.photo;link.textContent='Phoenix Contact 2902991 厂家实物照片';link.target='_blank';link.rel='noopener noreferrer';refs.append(link);
   const details=link.cloneNode();details.href=phoenixReferences.supply.url;details.textContent=' · 厂家规格';refs.append(details);continue;
@@ -264,8 +265,11 @@ export async function createLightBenchScene(container,project){
   container.dataset.focusedDevice=id;
   container.dispatchEvent(new CustomEvent('lightbench-device-view',{detail:{id}}));
  }
- function focusDevice(){const target=deviceTargets.get(focusedDevice);rearFill.visible=['dell-rear','optical-sfp-tail'].includes(target?.id);rearFill.position.set(1,target?.id==='optical-sfp-tail'?-2:2,-4);if(!target)return false;for(const child of group.children)child.visible=child===target.host;wireGroup.visible=false;container.dataset.wiresVisible='false';group.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(target.host),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());const distance=Math.max(size.y,size.x/Math.max(.3,camera.aspect))/(2*Math.tan(THREE.MathUtils.degToRad(18)))*1.08+size.z/2;controls.target.copy(center);
- if(target.kind==='dell'){
+ function focusDevice(){const target=deviceTargets.get(focusedDevice);rearFill.visible=['dell-rear','optical-sfp-tail','plc-rear'].includes(target?.id);rearFill.position.set(1,target?.id==='optical-sfp-tail'?-2:2,-4);if(!target)return false;for(const child of group.children)child.visible=child===target.host;wireGroup.visible=false;container.dataset.wiresVisible='false';group.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(target.host),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());const distance=Math.max(size.y,size.x/Math.max(.3,camera.aspect))/(2*Math.tan(THREE.MathUtils.degToRad(18)))*1.08+size.z/2;controls.target.copy(center);
+ if(target.id==='plc-rear'){
+  const direction=new THREE.Vector3(.02,-.44,-1).normalize().applyQuaternion(target.host.quaternion);
+  camera.position.copy(center).addScaledVector(direction,distance*1.06);
+ }else if(target.kind==='dell'){
   // Frame the photographed panel along the chassis axis, not by spinning the entire bench.
   const back=target.id==='dell-rear',side=back?-1:1;
   const direction=new THREE.Vector3(back?.08:-.31,0,side).applyQuaternion(target.host.quaternion);

@@ -59,3 +59,29 @@ for(const width of [1280,390])test('P39 DI uses a detached exact Siemens PLC ext
  await expect(stage.locator('canvas')).toHaveCount(1);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+for(const width of [1280,390])test('P39 DI photographed Siemens mounting rear stays detached '+width,async({page})=>{
+ test.setTimeout(90000);
+ await page.setViewportSize({width,height:950});
+ await page.goto('./#rtds-presentation-39');
+ const lab=page.locator('.lightdio-bench'),stage=lab.locator('.lightdio-stage');
+ await stage.scrollIntoViewIfNeeded();
+ const rear=lab.getByRole('button',{name:'看 Siemens PLC 背面'});
+ await expect(rear).toBeEnabled();
+ await expect(lab.getByRole('link',{name:/同型号背面近照/})).toHaveAttribute('href',/2zoAAOSw8RNlzp3y/);
+ await lab.locator('[data-lightdio-connect]').click();
+ await expect(lab).toHaveAttribute('data-status','ready');
+ const links=await stage.getAttribute('data-wire-endpoints');
+ await rear.focus();await page.keyboard.press('Enter');
+ await expect(stage).toHaveAttribute('data-focused-device','plc-rear');
+ await expect(stage).toHaveAttribute('data-wires-visible','false');
+ await expect(stage).toHaveAccessibleName(/卡扣 · 未接线/);
+ await expect(lab.locator('[data-lightdio-play]')).toBeDisabled();
+ await stage.scrollIntoViewIfNeeded();
+ await expect.poll(async()=>Number(await stage.getAttribute('data-triangles'))).toBeGreaterThan(500);
+ if(process.env.B44_QA)await stage.locator('canvas').screenshot({path:`/tmp/b44-rear-${width}.png`});
+ await lab.getByRole('button',{name:'查看全部',exact:true}).click();
+ await expect(stage).toHaveAttribute('data-wires-visible','true');
+ await expect(stage).toHaveAttribute('data-wire-endpoints',links);
+ await expect(lab.locator('.lightdio-reading')).toContainText('1 · 24 V');
+});
