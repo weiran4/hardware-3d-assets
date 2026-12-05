@@ -6,7 +6,7 @@ import {wires} from './rtds-gtfpi-state.js';
 export function createGtfpiAssembly(template){
  const group=new THREE.Group(),geometries=new Set(),materials=new Set(),textures=new Set(),anchors={},cables={};
  const mat=(color)=>{const m=new THREE.MeshStandardMaterial({color,roughness:.6});materials.add(m);return m;};
- const pale=mat(0xdce6e7),dark=mat(0x29424e),metal=mat(0x99a8ae),blue=mat(0x28799d),gold=mat(0xcba45c),green=mat(0x247758);
+ const pale=mat(0xdce6e7),dark=mat(0x29424e),blue=mat(0x28799d),green=mat(0x247758);
  function box(size,pos,m=pale,parent=group){const g=new THREE.BoxGeometry(...size);geometries.add(g);const n=new THREE.Mesh(g,m);n.position.fromArray(pos);parent.add(n);return n;}
  function node(pos,parent=group){const n=new THREE.Object3D();n.position.fromArray(pos);parent.add(n);return n;}
  function terminal(key,pos,parent=group){box([.009,.009,.006],pos,green,parent);anchors[key]=node([pos[0],pos[1],pos[2]+.004],parent);}
@@ -57,12 +57,25 @@ export function createGtfpiAssembly(template){
  }
  const sender=createSel751aExterior({mesh,mat,materials,textures});
  sender.scale.setScalar(.104);sender.position.set(-.133,.086,.048);group.add(sender);
- // The live teaching contact is a separate schematic block, not a view through the SEL shell.
- const relay=new THREE.Group();relay.name='separate-virtual-dry-contact';relay.position.set(-.133,.006,.039);group.add(relay);
- box([.080,.037,.008],[0,0,0],dark,relay);
- const arm=new THREE.Group();arm.position.set(-.024,0,.007);relay.add(arm);box([.039,.003,.003],[.0195,0,0],gold,arm);
- for(const x of [-.024,.021])frontCyl(.003,.002,[x,0,.0075],gold,relay);
- terminal('no',[.033,.010,.007],relay);terminal('com',[.033,-.010,.007],relay);
+ // A flat normally-open contact glyph. The actual SEL housing remains separate.
+ const relay=new THREE.Group();relay.name='gtfpi-dry-contact-symbol';relay.userData.externalDevice=false;relay.position.set(-.133,.006,.039);group.add(relay);
+ const glyphInk=new THREE.MeshBasicMaterial({color:0x174e5d}),glyphBlade=new THREE.MeshBasicMaterial({color:0x0c6978});materials.add(glyphInk);materials.add(glyphBlade);
+ const glyphZ=.0075;
+ function line(x1,y1,x2,y2,m=glyphInk,parent=relay,z=glyphZ){
+  const n=mesh(new THREE.PlaneGeometry(Math.hypot(x2-x1,y2-y1),.00175),m,parent);
+  n.position.set((x1+x2)/2,(y1+y2)/2,z);n.rotation.z=Math.atan2(y2-y1,x2-x1);return n;
+ }
+ const ends=[[-.024,0], [.021,0]];
+ const arm=new THREE.Group();arm.name='flat-moving-contact-blade';arm.position.set(ends[0][0],0,glyphZ+.00015);relay.add(arm);
+ line(0,0,.0448,0,glyphBlade,arm,0);
+ for(const [x,y]of ends){const dot=mesh(new THREE.CircleGeometry(.0026,20),glyphInk,relay);dot.position.set(x,y,glyphZ+.0003);}
+ // Logical stems end at the original virtual nodes; no mapping to any SEL serial or I/O socket.
+ line(.021,0,.021,.010);line(.021,.010,.033,.010);
+ line(-.024,0,-.024,-.010);line(-.024,-.010,.033,-.010);
+ for(const [key,y]of [['no',.010],['com',-.010]]){
+  const end=mesh(new THREE.RingGeometry(.0021,.0033,24),glyphInk,relay);end.position.set(.033,y,glyphZ+.00035);
+  anchors[key]=node([.033,y,.011],relay);
+ }
  const logic8=createLogic8Exterior({mesh,mat,materials,textures});logic8.position.set(0,.003,.035);logic8.visible=false;group.add(logic8);
  const receiver=new THREE.Group();receiver.name='isolated-schematic-state-monitor';receiver.position.set(-.133,-.062,.03);group.add(receiver);
  // Flat schematic outline and lamp; not another fabricated instrument.
@@ -73,7 +86,7 @@ export function createGtfpiAssembly(template){
  // GTFPI panel linkage illustrates documented cable class only, not connector pin mating.
  const lookup=new Map();board.traverse(n=>{if(n.userData.sid)lookup.set(n.userData.sid,n);});
  const lv=lookup.get('gtfpi-v2-2.01-capped.lv');if(!lv)throw Error('GTFPI LV接口标识缺失');
- anchors.boardLabel=node([.145,.12,.015]);anchors.panelLabel=node([.009,.044,.035]);anchors.relayLabel=node([-.22,.028,.039]);anchors.receiverLabel=node([-.133,-.11,.03]);
+ anchors.boardLabel=node([.145,.12,.015]);anchors.panelLabel=node([.009,.044,.035]);anchors.relayLabel=node([-.16,.043,.039]);anchors.receiverLabel=node([-.133,-.11,.03]);
  group.updateMatrixWorld(true);
  const diagram=new THREE.Group();group.add(diagram);
  const world=n=>n.getWorldPosition(new THREE.Vector3());

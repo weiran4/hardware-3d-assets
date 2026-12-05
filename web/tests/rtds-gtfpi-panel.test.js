@@ -41,3 +41,32 @@ test('photographed SEL-751A sender is a detached enclosure, not the animated NO/
   assert.equal(shellBox.intersectsBox(contactBox),false);
  }finally{model.dispose();}
 });
+
+test('virtual NO/COM uses a planar glyph with unchanged logical endpoints and contact operation',()=>{
+ const board=new THREE.Group();const lv=new THREE.Object3D();lv.userData.sid='gtfpi-v2-2.01-capped.lv';board.add(lv);
+ const m=createGtfpiAssembly(board);
+ try{
+  assert.equal(m.relay.name,'gtfpi-dry-contact-symbol');
+  assert.equal(m.relay.userData.externalDevice,false);
+  m.relay.traverse(n=>{if(n.isMesh)assert.ok(['PlaneGeometry','CircleGeometry','RingGeometry'].includes(n.geometry.type));});
+  assert.deepEqual(m.anchors.no.position.toArray(),[.033,.010,.011]);
+  assert.deepEqual(m.anchors.com.position.toArray(),[.033,-.010,.011]);
+  m.update({closed:false,wires:[]},{});assert.ok(m.arm.rotation.z>0);
+  m.update({closed:true,wires:[]},{});assert.equal(m.arm.rotation.z,0);
+ }finally{m.dispose();}
+});
+
+test('SEL-751A rear represents only the pictured option set, with no teaching endpoints',()=>{
+ const board=new THREE.Group();const lv=new THREE.Object3D();lv.userData.sid='gtfpi-v2-2.01-capped.lv';board.add(lv);
+ const m=createGtfpiAssembly(board);
+ try{
+  const rear=m.sender.getObjectByName('sel-751a-oem-rear');
+  assert.equal(rear.userData.physicalHookups,false);
+  assert.equal(rear.getObjectByName('rear-louver-plate').geometry.parameters.shapes.holes.length,46);
+  const count=(name)=>{let n=0;rear.traverse(x=>{if(x.name===name)n++;});return n;};
+  assert.equal(count('rear-recessed-terminal-mouth'),38);
+  assert.equal(count('rear-barrier-screw-head'),8);
+  for(const n of ['rear-wide-blank-cover','rear-right-blank-cover','rear-recessed-network-housing','rear-recessed-d-sub-housing'])assert.ok(rear.getObjectByName(n),n);
+  for(const node of Object.values(m.anchors))for(let x=node;x;x=x.parent)assert.notEqual(x,rear);
+ }finally{m.dispose();}
+});

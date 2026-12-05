@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 export const sel751aSource='https://selinc.com/products/751a/';
+export const sel751aRearPhoto='https://selinc.com/v3/assets/bltea08f3d94a418a1b/bltfcbbcd333ccd5b5f/68b2329f137ea808ce48deec/751A_Back.png?content_type=image%2Fpng';
 const rounding=(x,y,w,h,r,Type=THREE.Shape)=>{
  const s=new Type(),l=x-w/2,b=y-h/2;
  s.moveTo(l+r,b);s.lineTo(l+w-r,b);s.quadraticCurveTo(l+w,b,l+w,b+r);
@@ -10,7 +11,7 @@ const rounding=(x,y,w,h,r,Type=THREE.Shape)=>{
 };
 
 // The front is drawn in photo coordinates (face ratio 144:192). Nominal
-// enclosure depth is from the SEL datasheet; side and rear are left blank.
+// enclosure depth is from the SEL datasheet; rear shows only the published hardware option layout.
 export function createSel751aExterior({mesh,mat,materials,textures}){
  const g=new THREE.Group();g.name='sel-751a-photo-exterior';
  const navy=mat(0x1a2b55),face=mat(0x293c69),caseMat=mat(0x252c37),rim=mat(0x142242);
@@ -54,6 +55,84 @@ export function createSel751aExterior({mesh,mat,materials,textures}){
  const holes=group('port-f-serial-socket-holes',port);
  for(const [row,count] of [[0,5],[1,4]])for(let i=0;i<count;i++)disc(-.234+(i-(count-1)/2)*.014,-.416-row*.014,.0046,.023,.005,caseMat,holes);
  for(const x of [-.301,-.167])disc(x,-.423,.007,.018,.005,bore,port);
+
+ // Rear-facing local coordinates, matching the single option layout shown by SEL.
+ // The exterior contains no new anchors, terminal identities or compatibility metadata.
+ const rear=group('sel-751a-oem-rear');rear.position.z=-.743;rear.rotation.y=Math.PI;rear.userData.physicalHookups=false;
+ const rearSteel=mat(0xb6bbb9),darkShroud=mat(0x1d2025),terminalGreen=mat(0x519273),terminalLip=mat(0x67a284),rearMetal=mat(0xd5d8ce),rearHole=mat(0x101414);
+ const rearPlate=new THREE.Shape();
+ const trace=(p,pts)=>{pts.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));p.closePath();};
+ trace(rearPlate,[[-.327,.488],[.327,.488],[.331,.459],[.349,.449],[.369,.448],[.369,-.449],[.347,-.45],[.324,-.465],[.321,-.488],[-.321,-.488],[-.324,-.465],[-.347,-.45],[-.369,-.449],[-.369,.448],[-.349,.449],[-.331,.459]]);
+ for(let j=0;j<4;j++)for(let i=0;i<(j%2?11:12);i++){
+  const p=new THREE.Path();p.absarc(-.284+i*.0515+(j%2)*.0257,.451-j*.0223,.0081,0,Math.PI*2,true);rearPlate.holes.push(p);
+ }
+ mesh(new THREE.ExtrudeGeometry(rearPlate,{depth:.005,bevelEnabled:false,curveSegments:8}),rearSteel,rear).name='rear-louver-plate';
+ for(const [x,y] of [[0,.468],[-.347,.38],[.347,.38],[-.347,0],[.347,0],[-.347,-.381],[.347,-.381],[0,-.474]]){
+  disc(x,y,.0138,.008,.006,rearMetal,rear).name='rear-panel-fastener';
+  const slot=group('rear-cross-slots',rear);slot.position.set(x,y,0);slot.rotation.z=.35;
+  for(const [w,h]of [[.016,.003],[.003,.016]])slab(0,0,w,h,.001,.012,.001,rearHole,slot);
+ }
+ function bank(name,x,y,w,n){
+  const bank=group(name,rear);bank.position.set(x,y,0);
+  slab(0,0,w+.049,.046,.004,.005,.016,terminalGreen,bank);
+  slab(0,.015,w,.055,.002,.008,.023,terminalGreen,bank);
+  const step=w/n;
+  slab(0,-.013,w,.014,.001,.008,.027,terminalLip,bank);
+  for(let i=0;i<n;i++){
+   const u=(i-(n-1)/2)*step;
+   slab(u,-.025,step-.003,.016,.001,.014,.004,rearHole,bank).name='rear-recessed-terminal-mouth';
+   slab(u-step/2+.001,-.025,.003,.017,.001,.017,.015,terminalLip,bank);
+   disc(u,.032,Math.min(step*.29,.009),.033,.004,rearHole,bank);
+   disc(u,.032,Math.min(step*.24,.0078),.035,.003,rearMetal,bank);
+   slab(u,.032,.012,.0018,.0004,.037,.001,rearHole,bank);
+  }
+  slab(w/2-.001,-.025,.003,.017,.001,.017,.015,terminalLip,bank);
+  for(const sign of [-1,1])disc(sign*(w/2+.015),0,.0088,.023,.004,rearMetal,bank);
+ }
+ bank('rear-upper-left-terminal-bank',-.134,.305,.235,6);
+ bank('rear-upper-right-terminal-bank',.177,.305,.235,6);
+ bank('rear-center-two-way-block',.033,.181,.054,2);
+ bank('rear-mid-left-terminal-bank',-.177,.048,.220,8);
+ bank('rear-mid-right-terminal-bank',.177,.048,.220,8);
+ bank('rear-lower-left-terminal-bank',-.176,-.214,.220,8);
+ const ground=mesh(new THREE.CylinderGeometry(.0205,.0205,.013,6),terminalGreen,rear);ground.rotation.x=Math.PI/2;ground.position.set(-.313,.32,.014);
+ disc(-.313,.32,.014,.022,.006,rearMetal,rear);
+ const eth=group('rear-recessed-network-housing',rear);eth.position.set(-.226,.196,0);
+ slab(0,0,.086,.078,.003,.007,.021,rearMetal,eth,[0,-.003,.067,.050,.002]);
+ slab(0,-.003,.067,.050,.002,.007,.002,rearHole,eth);
+ slab(0,.022,.030,.009,.001,.018,.005,rearHole,eth);
+ for(let i=0;i<8;i++)slab(-.020+i*.0057,-.019,.003,.009,.0005,.011,.002,silver,eth);
+ for(const x of [-.028,.028])slab(x,.028,.010,.007,.001,.025,.003,ledOff,eth);
+ for(const [x,m] of [[-.131,rearMetal],[-.064,darkShroud]]){
+  disc(x,.194,.026,.017,.020,m,rear);
+  disc(x,.194,.015,.028,.004,rearHole,rear);
+  disc(x,.194,.006,.030,.002,rearMetal,rear);
+  disc(x,.194,.0037,.0314,.001,rearHole,rear);
+ }
+ const shell=group('rear-recessed-d-sub-housing',rear);shell.position.set(.188,.203,0);
+ const sub=new THREE.Shape(),outline=[[-.047,.023],[.047,.023],[.038,-.021],[-.038,-.021]];
+ trace(sub,outline);const throat=new THREE.Path();trace(throat,[[-.038,.017],[-.030,-.015],[.030,-.015],[.038,.017]]);sub.holes.push(throat);
+ mesh(new THREE.ExtrudeGeometry(sub,{depth:.012,bevelEnabled:false}),rearMetal,shell).position.z=.008;
+ const subShadow=new THREE.Shape();trace(subShadow,outline);mesh(new THREE.ShapeGeometry(subShadow),rearHole,shell).position.z=.007;
+ for(const [row,n] of [[0,5],[1,4]])for(let i=0;i<n;i++)disc((i-(n-1)/2)*.0128,.007-row*.013,.0041,.010,.001,darkShroud,shell);
+ for(const x of [-.063,.063]){disc(x,0,.011,.012,.012,silver,shell);disc(x,0,.0055,.020,.004,rearHole,shell);}
+ for(const [name,x,y,w]of [['rear-wide-blank-cover',0,-.063,.649],['rear-right-blank-cover',.166,-.189,.316]]){
+  const cover=group(name,rear);cover.position.set(x,y,0);
+  slab(0,0,w,.062,.006,.005,.012,darkShroud,cover);
+  const count=w>.5?4:2;for(let i=0;i<count;i++)slab((i-(count-1)/2)*(w/count),0,w/count-.027,.075,.004,.005,.012,darkShroud,cover);
+ }
+ for(const x of [-.149,.147]){
+  const barrier=group('rear-barrier-terminal-bank',rear);barrier.position.set(x,-.377,0);
+  slab(0,0,.259,.092,.004,.007,.017,rearHole,barrier);
+  for(let k=0;k<5;k++)slab(-.122+k*.061,0,.008,.083,.003,.014,.022,darkShroud,barrier);
+  for(let k=0;k<4;k++){
+   const u=-.0915+k*.061;
+   disc(u,0,.0185,.022,.005,rearMetal,barrier).name='rear-barrier-screw-head';
+   const cross=group('rear-screw-slots',barrier);cross.position.set(u,0,0);cross.rotation.z=(k%3-1)*.45;
+   for(const [w,h]of [[.028,.003],[.003,.028]])slab(0,0,w,h,.001,.025,.001,rearHole,cross);
+  }
+ }
+ slab(0,-.267,.648,.053,.002,.006,.001,white,rear);
 
  const canvas=globalThis.document?.createElement('canvas');
  if(canvas){

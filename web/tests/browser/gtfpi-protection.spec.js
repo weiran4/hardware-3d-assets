@@ -68,3 +68,36 @@ for(const width of [1280,390])test(`GTFPI exact Logic 8 detached photo specimen 
  await expect(button).toHaveAttribute('aria-pressed','false');await expect(page.locator(q('play'))).toBeEnabled();
  await page.locator(q('contact')).click();await page.locator(q('sample')).click();await expect(page.locator(q('receiver'))).toHaveText('0 V');
 });
+
+for(const width of [1280,390])test(`GTFPI virtual plate replaced by flat contact symbol ${width}`,async({page})=>{
+ await page.setViewportSize({width,height:900});await open(page,'#rtds-presentation-19');
+ const scene=page.locator(q('scene')),button=page.locator(q('view-relay'));
+ await expect(scene).toHaveAttribute('data-contact-representation','flat-schematic');
+ await ready(page);await button.focus();await button.press('Enter');
+ await expect(scene).toHaveAccessibleName(/原理图.*不是实物/);
+ await expect(page.locator(q('labels'))).toBeHidden();
+ async function shot(state){
+  await scene.scrollIntoViewIfNeeded();
+  await expect(scene).toHaveAttribute('data-rendered-view','relay');
+  await expect(scene).toHaveAttribute('data-contact-closed',String(state==='closed'));
+  if(process.env.B43_QA)await scene.locator('canvas').screenshot({path:`/tmp/b43-${width}-${state}.png`});
+ }
+ await shot('open');await expect(page.locator(q('raw'))).toHaveText('1');
+ await page.locator(q('contact')).click();await shot('closed');await expect(page.locator(q('raw'))).toHaveText('0');
+ await page.locator(q('sample')).click();await expect(page.locator(q('receiver'))).toHaveText('0 V');
+ await page.locator(q('view-reset')).click();await expect(scene).toHaveAttribute('data-wire-count','4');
+ await expect(page.locator(q('wires')+' button')).toHaveCount(4);
+});
+
+for(const width of [1280,390])test(`GTFPI SEL-751A rear matches detached OEM option ${width}`,async({page})=>{
+ await page.setViewportSize({width,height:900});await open(page,'#rtds-presentation-19');
+ const scene=page.locator(q('scene')),button=page.locator(q('view-senderRear'));
+ await expect(button).toBeEnabled();await ready(page);await button.click();
+ await scene.scrollIntoViewIfNeeded();await expect(scene).toHaveAttribute('data-rendered-view','senderRear');
+ await expect(scene).toHaveAccessibleName(/背板外观，未接线/);
+ await expect(scene).toHaveAttribute('data-wire-count','0');
+ await expect(page.locator(q('sender-rear-photo'))).toHaveAttribute('href',/751A_Back\.png/);
+ if(process.env.B43_QA)await scene.locator('canvas').screenshot({path:`/tmp/b43-rear-${width}.png`});
+ await page.locator(q('view-reset')).click();await expect(scene).toHaveAttribute('data-wire-count','4');
+ await expect(page.locator(q('receiver'))).toHaveText('5 V');
+});

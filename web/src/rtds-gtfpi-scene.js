@@ -22,7 +22,7 @@ export async function createGtfpiScene(container,onProjection=()=>{}){
  catch(error){assembly?.dispose();releaseTemplate();renderer.dispose();throw error;}
  const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-1,1,1,-1,.001,10);
  scene.add(assembly.group);scene.add(new THREE.HemisphereLight(0xfff8e9,0x8caba5,2.4));
- for(const [intensity,color,position]of [[3.1,0xfff3dc,[-.4,1,1]],[1.6,0xe0edff,[.6,.3,.8]]]){const light=new THREE.DirectionalLight(color,intensity);light.position.fromArray(position);scene.add(light);}
+ for(const [intensity,color,position]of [[3.1,0xfff3dc,[-.4,1,1]],[1.6,0xe0edff,[.6,.3,.8]],[1.8,0xffffff,[.1,.31,-1]]]){const light=new THREE.DirectionalLight(color,intensity);light.position.fromArray(position);scene.add(light);}
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  const limits={enablePan:false,minZoom:.85,maxZoom:1.8,minAzimuthAngle:-.35,maxAzimuthAngle:.5,minPolarAngle:Math.PI/2-.35,maxPolarAngle:Math.PI/2+.10};
  const detachedLimits={...limits,minAzimuthAngle:-Infinity,maxAzimuthAngle:Infinity,minPolarAngle:.06,maxPolarAngle:Math.PI-.06};
@@ -45,12 +45,12 @@ export async function createGtfpiScene(container,onProjection=()=>{}){
    const world=node.getWorldPosition(new THREE.Vector3()),p=world.clone().project(camera);
    points[name]={world:world.toArray(),x:(p.x*.5+.5)*width,y:(.5-p.y*.5)*height,visible:visible(node)&&width>0&&height>0&&Math.abs(p.x)<=1&&Math.abs(p.y)<=1&&p.z>=-1&&p.z<=1};
   }
-  setData('frames',++frames);setData('triangles',renderer.info.render.triangles);setData('zoom',camera.zoom.toFixed(3));
+  setData('renderedView',detail??'front');setData('frames',++frames);setData('triangles',renderer.info.render.triangles);setData('zoom',camera.zoom.toFixed(3));
   onProjection(points);
  }
  function resize(){
   if(disposed)return;const width=container.clientWidth,height=container.clientHeight;if(!width||!height)return;
-  renderer.setSize(width,height);const aspect=width/height,span=detail==='panel'?Math.max(.052,.219/aspect):detail==='sender'?Math.max(.123,.088/aspect):detail==='logic8'?Math.max(.087,.082/aspect):Math.max(.32,.465/aspect);
+  renderer.setSize(width,height);const aspect=width/height,span=detail==='panel'?Math.max(.052,.219/aspect):(detail==='sender'||detail==='senderRear')?Math.max(.123,.088/aspect):detail==='logic8'?Math.max(.087,.082/aspect):detail==='relay'?Math.max(.053,.093/aspect):Math.max(.32,.465/aspect);
   camera.left=-span*aspect/2;camera.right=span*aspect/2;camera.top=span/2;camera.bottom=-span/2;camera.updateProjectionMatrix();invalidate();
  }
  function view(action){
@@ -58,13 +58,14 @@ export async function createGtfpiScene(container,onProjection=()=>{}){
   if(['in','out','zoomIn','zoomOut'].includes(action)){
    camera.zoom=THREE.MathUtils.clamp(camera.zoom*(['in','zoomIn'].includes(action)?1.2:1/1.2),limits.minZoom,limits.maxZoom);camera.updateProjectionMatrix();invalidate();return;
   }
-  detail=['panel','sender','logic8'].includes(action)?action:null;
-  for(const item of [assembly.board,assembly.diagram,assembly.relay,assembly.receiver])item.visible=!detail;
-  assembly.panel.visible=!detail||detail==='panel';assembly.sender.visible=!detail||detail==='sender';
+  detail=['panel','sender','senderRear','logic8','relay'].includes(action)?action:null;
+  for(const item of [assembly.board,assembly.diagram,assembly.receiver])item.visible=!detail;
+  assembly.relay.visible=!detail||detail==='relay';
+  assembly.panel.visible=!detail||detail==='panel';assembly.sender.visible=!detail||(detail==='sender'||detail==='senderRear');
   assembly.logic8.visible=detail==='logic8';visibleWires();
-  const target=detail?assembly[detail].position.clone():new THREE.Vector3(0,.003,.024);
-  const direction=detail==='panel'?[.012,.028,1]:detail==='sender'?[0,0,1]:detail==='logic8'?[-.53,-.93,.77]:[.17,.19,1];
-  const viewLimits=detail==='logic8'?detachedLimits:limits;
+  const target=detail==='senderRear'?assembly.sender.position.clone().add(new THREE.Vector3(0,0,-.08)):detail?assembly[detail].position.clone():new THREE.Vector3(0,.003,.024);
+  const direction=detail==='senderRear'?[0,0,-1]:detail==='panel'?[.012,.028,1]:(detail==='sender'||detail==='relay')?[0,0,1]:detail==='logic8'?[-.53,-.93,.77]:[.17,.19,1];
+  const viewLimits=(detail==='logic8'||detail==='senderRear')?detachedLimits:limits;
   Object.assign(controls,viewLimits);
   controls=applyInspectionPose(camera,controls,target,new THREE.Vector3(...direction),1,renderer.domElement,invalidate);Object.assign(controls,viewLimits);controls.enabled=running();
   setData('view',detail??'front');resize();
@@ -77,7 +78,7 @@ export async function createGtfpiScene(container,onProjection=()=>{}){
  function setActive(value){active=!!value;availability();}
  observer=new ResizeObserver(resize);observer.observe(container);
  document.addEventListener('visibilitychange',availability);reduced?.addEventListener('change',motionChanged);renderer.domElement.addEventListener('webglcontextlost',contextLost);
- setData('loaded',true);setData('asset','gtfpi-v2-2.01-capped');setData('externalDeviceCount',4);setData('receiverModel',assembly.logic8.name);setData('panelSocketCount',assembly.sockets.children.length);setData('frames',0);setData('triangles',0);setData('active',running());
+ setData('loaded',true);setData('asset','gtfpi-v2-2.01-capped');setData('externalDeviceCount',4);setData('contactRepresentation','flat-schematic');setData('receiverModel',assembly.logic8.name);setData('panelSocketCount',assembly.sockets.children.length);setData('frames',0);setData('triangles',0);setData('active',running());
  applyState();view('front');
  return{
   update(state,result,phase=null){if(disposed)return;latestState=state;latestResult=result;latestPhase=phase;applyState();invalidate();},
