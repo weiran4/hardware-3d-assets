@@ -32,6 +32,7 @@ for(const width of [1280,390])test('course34 detached APS 1000 exterior '+width,
  await expect(s).toHaveAttribute('data-links',/AMP\.aurora/);
  await mkdir('screenshots',{recursive:true});
  await s.screenshot({path:'screenshots/aurora-aps1000-overview-'+width+'.png'});
+ await s.locator('canvas').screenshot({path:'screenshots/aurora-aps1000-main-'+width+'.png',style:'.aurora-port-labels,.aurora-leaders{visibility:hidden !important}'});
  await view.focus();await page.keyboard.press('Enter');
  await expect(view).toHaveAttribute('aria-pressed','true');
  await expect(s).toHaveAttribute('aria-label','APS 1000 实物外观三维近看');

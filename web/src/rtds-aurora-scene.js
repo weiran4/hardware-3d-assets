@@ -57,12 +57,12 @@ export async function createAuroraScene(container,project){
   group.visible=!closeup;wireGroup.visible=!closeup;
   if(closeup){
    exterior.position.set(0,0,0);exterior.rotation.y=0;
-   const distance=Math.max(.30,.59/aspect)/(2*Math.tan(THREE.MathUtils.degToRad(18)));
-   controls.minAzimuthAngle=-.38;controls.maxAzimuthAngle=.08;
-   controls.minPolarAngle=1.18;controls.maxPolarAngle=1.57;controls.minDistance=distance*.84;
-   controls.target.set(0,0,.0);camera.position.set(-.27*distance,.19*distance,distance);
+   const distance=Math.max(.58,.81/aspect)/(2*Math.tan(THREE.MathUtils.degToRad(18)));
+   controls.minAzimuthAngle=-.72;controls.maxAzimuthAngle=.08;
+   controls.minPolarAngle=1.06;controls.maxPolarAngle=1.57;controls.minDistance=distance*.84;
+   controls.target.set(0,-.031,-.26);camera.position.set(-.39*distance,-.031+.29*distance,-.26+.88*distance);
   }else{
-   exterior.position.set(0,compact?-.33:-.23,.10);exterior.rotation.y=.10;
+   exterior.position.set(0,compact?-.33:-.23,.10);exterior.rotation.y=.26;
    const width=compact?.69:1.35,height=compact?1.25:.76;
    const distance=Math.max(height,width/aspect)/(2*Math.tan(THREE.MathUtils.degToRad(18)))*1.12;
    controls.minAzimuthAngle=-Infinity;controls.maxAzimuthAngle=Infinity;

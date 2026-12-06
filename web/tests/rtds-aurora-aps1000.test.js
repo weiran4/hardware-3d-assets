@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {Box3,Vector3} from 'three';
+import {Box3,Raycaster,Vector3} from 'three';
 import {createAps1000Exterior,APS_1000_PHOTO_URL} from '../src/rtds-aurora-aps1000.js';
 
 test('APS 1000 front has the manufacturer photo landmarks and no connection endpoints',()=>{
@@ -21,4 +21,20 @@ test('APS 1000 front has the manufacturer photo landmarks and no connection endp
   assert.match(APS_1000_PHOTO_URL,/SPS-TD-APS-Overview-ver03-a25cf\.pdf#page=1$/);
   group.traverse(o=>assert.ok(!o.userData.sid&&!o.userData.anchor&&!o.userData.endpoint));
  }finally{dispose();dispose();}
+});
+
+test('APS 1000 left grips are actual openings in the shell, with returns behind the exterior plane',()=>{
+ const {group,dispose}=createAps1000Exterior();
+ try{
+  group.updateMatrixWorld(true);
+  const cast=(y,z)=>new Raycaster(new Vector3(-.50,y,z),new Vector3(1,0,0)).intersectObject(group,true)[0];
+  for(const z of [-.151,-.481]){
+   const through=cast(.008,z);
+   assert.equal(through.object.name,'grip-pocket-back');
+   assert.ok(through.point.x>-.232,'outer surface cannot mask grip opening');
+   const beside=cast(.008,z+.033);
+   assert.equal(beside.object.name,'perforated-left-shell');
+   assert.ok(Math.abs(beside.point.x+.2403)<.001);
+  }
+ }finally{dispose();}
 });

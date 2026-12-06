@@ -42,9 +42,17 @@ export function createAps1000Exterior() {
   n.rotation.x=Math.PI/2;return n;
  }
  const torus=(r,d,m,cx,cy,z,p)=>mesh(new THREE.TorusGeometry(r,d,8,22),m,x(cx),y(cy),z,p);
- const squareSlot=(w,h,r)=>round(w,h,r);
 
- solid(round(.478,.173,.0025),.611,cover,0,0,-.625,group,'light-gray-enclosure',.002);
+ // Form the shell around the two cutouts, rather than painting black pockets on a solid box.
+ const gripDepths=[-.151,-.481];
+ geoBox(.478,.0035,.609,cover,0,.085,-.3195,group,'folded-top-cover');
+ geoBox(.478,.004,.609,cover,0,-.0845,-.3195,group,'lower-shell');
+ geoBox(.004,.169,.609,cover,.237,0,-.3195,group,'plain-right-panel');
+ geoBox(.474,.169,.004,cover,0,0,-.623,group,'unverified-rear-blank');
+ const sideShell=round(.609,.171,.0018);
+ for(const z of gripDepths)sideShell.holes.push(round(.040,.060,.003,THREE.Path,z+.3195,-.001));
+ const leftWall=solid(sideShell,.0028,cover,-.2375,0,-.3195,group,'perforated-left-shell');
+ leftWall.rotation.y=-Math.PI/2;
  panel(500,182.5,994,358,8,.013,edge,-.014,group,'rolled-front-frame',.001);
  panel(500,187,994,297,2,.0016,seam,-.002,group,'front-inset-perimeter');
  panel(500,186.5,984,292,2,.0013,fascia,-.0006,group,'control-fascia');
@@ -68,13 +76,22 @@ export function createAps1000Exterior() {
   panel(cx-5,188,5,208,1,.0006,nickel,.022,handle);
  }
  const sideGrips=sub('photographed-left-recessed-grips');
- for(const [depth,cy] of [[-.17,-.007],[-.46,.002]]){
+ for(const depth of gripDepths){
   const gr=sub('recessed-left-grip',sideGrips);
-  gr.rotation.y=-Math.PI/2;gr.position.set(-.239,cy,depth);
-  solid(squareSlot(.048,.080,.003),.0011,shade,0,0,0,gr);
-  solid(squareSlot(.037,.063,.003),.0010,voidMat,0,0,.0012,gr);
-  solid(squareSlot(.027,.009,.002),.0017,steel,0,-.010,.002,gr);
-  solid(squareSlot(.032,.003,.001),.0011,edge,0,-.028,.0018,gr);
+  gr.rotation.y=-Math.PI/2;gr.position.set(-.2403,-.001,depth);
+  const rim=round(.047,.070,.003);
+  rim.holes.push(round(.038,.058,.0025,THREE.Path));
+  solid(rim,.0009,black,0,0,-.0001,gr,'black-grip-rim');
+  solid(round(.044,.065,.003),.001,voidMat,0,0,-.0165,gr,'grip-pocket-back');
+  for(const side of [-1,1]){
+   geoBox(.002,.060,.015,black,side*.0198,0,-.0083,gr,'grip-pocket-side');
+   geoBox(.041,.002,.015,black,0,side*.0295,-.0083,gr,'grip-pocket-end');
+   const pin=solid(round(.002,.010,.0006),.0013,nickel,0,side*.0326,.0007,gr,'recess-frame-fastener');
+   pin.scale.y=.26;
+  }
+  const pull=solid(round(.034,.013,.0016),.0028,nickel,0,-.014,-.0065,gr,'sunken-steel-pull',.0006);
+  pull.rotation.x=-.54;
+  geoBox(.031,.005,.0052,steel,0,-.023,-.007,gr,'lower-pull-return');
  }
 
  panel(310,178,453,193,3,.004,shade,-.001,group,'vent-recess');
