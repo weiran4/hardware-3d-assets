@@ -7,7 +7,49 @@ test('GTFPI errors and keyboard wiring',async({page})=>{await open(page);for(con
 test('GTFPI animation pauses hidden background reduced motion and repeats safely',async({page})=>{await open(page);await expect(page.locator(q('scene'))).toHaveAttribute('data-loaded','true');await ready(page);await page.locator(q('play')).click();await expect(page.locator(root)).toHaveAttribute('data-playing','true');await page.locator(q('play')).click();await expect(page.locator(root)).toHaveAttribute('data-playing','false');await page.locator(q('replay')).click();await expect(page.locator(q('breaker'))).toHaveText('分',{timeout:6000});await expect(page.locator(root)).toHaveAttribute('data-playing','false');await page.locator(q('replay')).click();await page.emulateMedia({reducedMotion:'reduce'});await expect(page.locator(root)).toHaveAttribute('data-playing','false');await expect(page.locator(q('play'))).toBeDisabled();await page.emulateMedia({reducedMotion:'no-preference'});await page.locator(q('replay')).click();await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));});await expect(page.locator(root)).toHaveAttribute('data-playing','false');await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>false});document.dispatchEvent(new Event('visibilitychange'));});await page.locator(q('replay')).click();await page.locator('#mode-generic').click();await expect(page.locator(root)).toBeHidden();await expect(page.locator(root)).toHaveAttribute('data-playing','false');});
 test('GTFPI slide routes and browser history retain state without rewiring',async({page})=>{await open(page,'#rtds-presentation-18');await ready(page);await page.locator(root).locator('a[href="#rtds-presentation-19"]').click();await expect(page.locator(root)).toBeVisible();await page.goBack();await expect(page.locator(root)).toHaveAttribute('data-power','true');await expect(page.locator(q('wires')+' button')).toHaveCount(4);await page.goForward();await expect(page.locator(root)).toBeVisible();await page.evaluate(()=>location.hash='#rtds-digital-output');await expect(page.locator(root)).toBeHidden();await page.goBack();await expect(page.locator(root)).toBeVisible();});
 test('GTFPI runtime context loss and model retry',async({page})=>{await open(page);await expect(page.locator(q('scene'))).toHaveAttribute('data-loaded','true');await ready(page);await page.locator(q('play')).click();await page.locator(q('scene')+' canvas').evaluate(c=>c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());await expect(page.locator(q('scene'))).toHaveAttribute('data-loaded','error');await expect(page.locator(root)).toHaveAttribute('data-playing','false');await page.locator(q('retry')).click();await expect(page.locator(q('scene'))).toHaveAttribute('data-loaded','true');await expect(page.locator(q('scene')+' canvas')).toHaveCount(1);});
-test('GTFPI mobile play reveals scene and pause resumes without resetting stage',async({page})=>{await page.setViewportSize({width:390,height:844});await open(page);await expect(page.locator(q('scene'))).toHaveAttribute('data-loaded','true');await ready(page);await page.locator(q('play')).click();await expect(page.locator(root)).toHaveAttribute('data-playing','true');await expect(page.locator(root)).toHaveAttribute('data-stage','1');await page.locator(q('play')).click();await expect(page.locator(root)).toHaveAttribute('data-playing','false');const pausedStage=await page.locator(root).getAttribute('data-stage');expect(['1','2']).toContain(pausedStage);await expect(page.locator(q('raw'))).toHaveText('0');await page.locator(q('play')).click();await expect(page.locator(root)).not.toHaveAttribute('data-stage','0');await expect(page.locator(q('raw'))).toHaveText('0');await expect(page.locator(q('breaker'))).toHaveText('分',{timeout:6000});await page.locator(q('replay')).click();await expect(page.locator(root)).toHaveAttribute('data-stage','0');await expect(page.locator(q('breaker'))).toHaveText('合');await expect(page.locator(q('breaker'))).toHaveText('分',{timeout:6000});});
+test('GTFPI mobile play reveals scene and pause resumes without resetting stage',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.clock.install();
+ await open(page);
+ const lesson=page.locator(root),scene=page.locator(q('scene')),play=page.locator(q('play')),replay=page.locator(q('replay'));
+ await expect(scene).toHaveAttribute('data-loaded','true');
+ await ready(page);
+ await expect(play).toBeEnabled();
+ // A wall-clock poll can miss all of stage 1 on a busy runner. Advance the
+ // actual animation clock separately from clicking or checking each state.
+ await page.clock.pauseAt(await page.evaluate(()=>Date.now()+100));
+ await play.press('Enter');
+ await expect(lesson).toHaveAttribute('data-playing','true');
+ await expect(scene).toBeInViewport();
+ await page.clock.fastForward(900);
+ await expect(lesson).toHaveAttribute('data-stage','0');
+ await page.clock.fastForward(180);
+ await expect(lesson).toHaveAttribute('data-stage','1');
+ await expect(page.locator(q('raw'))).toHaveText('0');
+ await expect(page.locator(q('breaker'))).toHaveText('合');
+ await play.press('Enter');
+ await expect(lesson).toHaveAttribute('data-playing','false');
+ await page.clock.fastForward(1200);
+ await expect(lesson).toHaveAttribute('data-stage','1');
+ await expect(page.locator(q('breaker'))).toHaveText('合');
+ await play.press('Enter');
+ await expect(lesson).toHaveAttribute('data-playing','true');
+ await expect(lesson).toHaveAttribute('data-stage','1');
+ await expect(page.locator(q('raw'))).toHaveText('0');
+ await page.clock.fastForward(1080);
+ await expect(lesson).toHaveAttribute('data-stage','2');
+ await expect(page.locator(q('breaker'))).toHaveText('分');
+ await page.clock.fastForward(1080);
+ await expect(lesson).toHaveAttribute('data-stage','3');
+ await expect(lesson).toHaveAttribute('data-playing','false');
+ await replay.press('Enter');
+ await expect(lesson).toHaveAttribute('data-stage','0');
+ await expect(page.locator(q('breaker'))).toHaveText('合');
+ await page.clock.fastForward(1080);
+ await expect(lesson).toHaveAttribute('data-stage','1');
+ await page.clock.fastForward(1080);
+ await expect(page.locator(q('breaker'))).toHaveText('分');
+});
 
 for(const width of [1200,390])test(`GTFPI source-backed low-voltage front view ${width}`,async({page})=>{
  await page.setViewportSize({width,height:880});await open(page,'#rtds-presentation-19');
