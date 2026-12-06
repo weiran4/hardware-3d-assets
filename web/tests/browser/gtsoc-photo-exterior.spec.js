@@ -47,3 +47,28 @@ test('P36 model failure shows retry without losing the selected connection',asyn
  await expect(stage).toHaveAttribute('data-wires','1');
  await expect(stage.locator('canvas')).toHaveCount(1);
 });
+
+for (const width of [1200,390]) test('P36 B-Box close-up offers the matching photo and preserves MMC at '+width,async({page})=>{
+ test.setTimeout(90000);
+ await page.setViewportSize({width,height:1000});
+ await page.goto('./#rtds-presentation-36');
+ const bench=page.locator('.gtsoc-bench'),stage=bench.locator('.gtsoc-stage'),button=bench.locator('[data-gtsoc-inspect]');
+ await expect(stage).toHaveAttribute('data-loaded','true');
+ await expect(stage).toHaveAttribute('data-view','bench');
+ await expect(bench.getByRole('link',{name:'原厂同款实拍（第 5 页）'})).toHaveAttribute('href',/B-Box-RCP_upgradeKit\.pdf#page=5$/);
+ await bench.locator('[data-gtsoc-connect]').click();
+ await expect(stage).toHaveAttribute('data-wires','1');
+ await button.focus();
+ await page.keyboard.press('Enter');
+ await expect(button).toHaveAttribute('aria-pressed','true');
+ await expect(stage).toHaveAttribute('data-view','bbox-rear');
+ await expect(bench.locator('[data-gtsoc-play]')).toBeDisabled();
+ await expect(stage).toHaveAttribute('data-wires','1');
+ await page.keyboard.press('Enter');
+ await expect(stage).toHaveAttribute('data-view','bench');
+ await expect(bench).toHaveAttribute('data-status','ready');
+ await expect(bench.locator('[data-gtsoc-play]')).toBeEnabled();
+ await bench.locator('[data-gtsoc="app"]').selectOption('sv');
+ await expect(button).toBeHidden();
+ await expect(stage).toHaveAttribute('data-view','bench');
+});

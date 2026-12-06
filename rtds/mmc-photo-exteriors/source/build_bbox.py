@@ -13,6 +13,10 @@ M={}
 for n,c in {'case':(.64,.67,.69),'face':(.82,.84,.84),'black':(.009,.012,.014),'silver':(.42,.47,.49),'red':(.65,.008,.025),'gold':(.45,.27,.055),'lcd':(.20,.36,.39),'ink':(.012,.015,.018),'green':(.05,.32,.08)}.items():
  m=bpy.data.materials.new(n);m.diffuse_color=(*c,1);m.use_nodes=True;p=m.node_tree.nodes['Principled BSDF'];p.inputs['Base Color'].default_value=(*c,1);p.inputs['Roughness'].default_value=.75;p.inputs['Specular IOR Level'].default_value=0 if n in ['ink','black'] else .18;p.inputs['Metallic'].default_value=.55 if n=='silver' else 0;M[n]=m
 objects=[]
+def cut(obj,tool,name):
+ bpy.context.view_layer.objects.active=obj
+ mod=obj.modifiers.new(name,'BOOLEAN');mod.object=tool;mod.operation='DIFFERENCE';bpy.ops.object.modifier_apply(modifier=mod.name)
+ objects.remove(tool);bpy.data.objects.remove(tool,do_unlink=True)
 def box(n,p,s,mat='black',bev=0):
  bpy.ops.mesh.primitive_cube_add(size=1,location=p);o=bpy.context.object;o.name=n;o.dimensions=s;bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
  if bev:
@@ -25,13 +29,14 @@ def tor(n,x,y,z,r,t,mat='silver'):
 def text(n,t,x,z,size=.0022,rear=False,mat='ink'):
  cu=bpy.data.curves.new(n,'FONT');cu.body=t;cu.size=size;cu.align_x='CENTER';cu.align_y='CENTER';cu.resolution_u=3;o=bpy.data.objects.new(n,cu);bpy.context.collection.objects.link(o);o.location=(x,.1303 if rear else -.1303,z);o.rotation_euler=(math.pi/2,0,math.pi if rear else 0);cu.materials.append(M[mat]);objects.append(o);return o
 # Plate envelope exactly 480.6 x 256.5 x 41.7 mm; controls project beyond it.
-box('folded_chassis',(0,0,.02085),(.428,.2525,.0417),'case',.0005)
+chassis=box('folded_chassis',(0,0,.02085),(.428,.2525,.0417),'case',.0005)
 for rear in [False,True]:
  y=.12725 if rear else -.12725
  face=box('rear_sheet' if rear else 'front_sheet',(0,y,.02085),(.4806,.002,.0417),'face',.0004)
  for x in [-.232,.232]:
   for z in [.006,.0357]:
-   tool=box('slot cutter',(x,y,z),(.009,.008,.006),'black',.0025);bpy.context.view_layer.objects.active=face;mo=face.modifiers.new('rack aperture','BOOLEAN');mo.object=tool;mo.operation='DIFFERENCE';bpy.ops.object.modifier_apply(modifier=mo.name);objects.remove(tool);bpy.data.objects.remove(tool,do_unlink=True)
+   cut(face,box('slot cutter',(x,y,z),(.009,.008,.006),'black',.0025),'rack aperture')
+ if rear:rear_face=face
 # Coordinates transcribed from p2 drawing in normalized 0..1 face width.
 def X(u,rear=False):return (.5-u if rear else u-.5)*.4806
 def port(n,x,z,w,h,rear=False,mat='silver'):
@@ -60,13 +65,24 @@ for i in range(8):
  for z in [.025,.015]:
   box('POF housing',(x,-.131,z),(.0073,.006,.009),'black',.0006);cyl('POF red protective cap',x,-.136,z,.0034,.004,'red',16)
 text('ix','i',X(.935),.016,.039,mat='red');text('ix2','x',X(.971),.013,.033)
-# Rear left power bank, two circular fans with grille rings and spokes.
+# Folded rear rim around the recessed connector plate, visible in the
+# manufacturer's assembled hardware photograph (upgrade guide, p. 5).
+rim=box('folded rear perimeter',(0,.1284,.02085),(.431,.0020,.038),'silver',.0009)
+cut(rim,box('rear panel inset cutter',(0,.1284,.02085),(.4255,.006,.0325),'black',.0019),'rear panel opening')
+# Rear left power bank, two circular apertures with guards and dark recessed fan wells.
 R=True
 x=X(.099,R);port('AC rocker frame',x,.021,.019,.022,R,'black');box('AC rocker',(x,.133,.021),(.015,.003,.018),'black',.001);text('power mark','I',x,.026,.003,True,mat='face')
 x=X(.169,R);port('IEC C14',x,.021,.030,.021,R,'black')
 for dx,dz in [(-.008,0),(0,.004),(.008,0)]:box('AC pin',(x+dx,.1325,.021+dz),(.002,.002,.005),'silver')
 for u in [.256,.329]:
- x=X(u,R);cyl('fan dark cavity',x,.130,.021,.012,.002,'black',32)
+ x=X(u,R)
+ cut(rear_face,cyl('panel fan aperture',x,.12725,.021,.01155,.009,'black',48),'open fan outlet')
+ cut(chassis,cyl('chassis fan well',x,.126,.021,.01155,.023,'black',48),'recess behind fan outlet')
+ cyl('recessed fan hub',x,.1195,.021,.0038,.001,'black',24)
+ for a in range(7):
+  t=a*2*math.pi/7
+  vane=box('recessed fan vane',(x+.0068*math.cos(t),.1195,.021+.0068*math.sin(t)),(.0075,.001,.0025),'black',.0005)
+  vane.rotation_euler.y=-t+.32
  for rad in [.006,.009,.012]:tor('fan grille',x,.132,.021,rad,.00055)
  cyl('fan hub',x,.133,.021,.0038,.001,'silver',20)
  for a in [math.pi/4,3*math.pi/4]:

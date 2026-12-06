@@ -28,7 +28,7 @@ export async function createGtsocScene(container,project){
   for(const r of resources)r.dispose();renderer.dispose();throw new Error('GTSOC comparison assets unavailable');
  }
  const scene=new THREE.Scene(),group=new THREE.Group(),wireGroup=new THREE.Group(),camera=new THREE.PerspectiveCamera(36,1,.01,30);scene.add(group,wireGroup);scene.add(new THREE.HemisphereLight(0xffffff,0x7a9293,1.85));const light=new THREE.DirectionalLight(0xffffff,2.15);light.position.set(-1,2,4);scene.add(light);
- const owned=new Set();let compact=container.clientWidth<600,anchors={},cables=[],state=null,phase=null,layout=0,signature='',active=true,disposed=false,frame=0,frames=0;
+ const owned=new Set();let compact=container.clientWidth<600,anchors={},cables=[],state=null,phase=null,layout=0,signature='',active=true,disposed=false,frame=0,frames=0,inspecting=false,controller=null;
  container.append(renderer.domElement);const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=false;controls.enablePan=false;controls.minDistance=.3;controls.maxDistance=12;controls.addEventListener('change',invalidate);
  function own(x){owned.add(x);return x;}
  function box(parent,size,pos,color){const m=new THREE.Mesh(own(new THREE.BoxGeometry(...size)),own(new THREE.MeshStandardMaterial({color,roughness:.62})));m.position.fromArray(pos);parent.add(m);return m;}
@@ -39,7 +39,7 @@ export async function createGtsocScene(container,project){
 
 
  function rebuild(){
- clearLayout();layout=1;
+ clearLayout();layout=1;controller=null;
  const mmc=state?.app==='mmc',sv=state?.app==='sv';
  function place(source,x,y,width,rotation=0){
   const model=source.clone(true);model.rotation.y=rotation;
@@ -55,7 +55,7 @@ export async function createGtsocScene(container,project){
  }
  if(mmc){
   const sx=compact?0:-.36,cx=compact?0:.36,sy=compact?.36:.13,cy=compact?-.28:.13;
-  const soc=place(optical,sx,sy,.57),controller=place(bbox,cx,cy,.57,Math.PI);
+  const soc=place(optical,sx,sy,.57);controller=place(bbox,cx,cy,.57,Math.PI);
   label('GTSOC V2 · 前部 SFP 应用组',[sx,sy+.16,.20],.56);
   label('B-BOX RCP · 后部 SFP 互连组',[cx,cy+.16,.20],.56);
   group.updateMatrixWorld(true);
@@ -67,7 +67,7 @@ export async function createGtsocScene(container,project){
  group.updateMatrixWorld(true);container.dataset.modelCount=mmc?'2':'1';
  container.dataset.asset=mmc?'gtsoc-optical-bbox-rcp-glbs':sv?'gtsoc-copper16-glb':'gtsoc-reference-only';
  container.dataset.anchorScope=mmc?'functional-groups-no-insertion':'none';
- container.dataset.anchorCount=String(Object.keys(anchors).length);fit();
+ container.dataset.anchorCount=String(Object.keys(anchors).length);applyInspection();
  }
  function world(key){return anchors[key]?.getWorldPosition(new THREE.Vector3());}
  function buildWires(){const sig=JSON.stringify(state.links);if(sig===signature)return;clearWires();signature=sig;group.updateMatrixWorld(true);
@@ -80,10 +80,20 @@ export async function createGtsocScene(container,project){
  }
  function render(force=false){frame=0;if(disposed||(!active&&!force)||document.hidden||!state||!container.clientWidth||!container.clientHeight)return;buildWires();for(const c of cables){const on=!!state.enabled[c.network];c.mesh.material.opacity=on?1:.24;c.mesh.material.transparent=!on;c.dot.visible=on&&Number.isFinite(phase);if(c.dot.visible){const f=((phase%1)+1)%1;c.dot.position.copy(c.curve.getPoint((c.reverse||(c.returnPath&&Math.floor(phase)===2))?1-f:f));}}
 
-  renderer.render(scene,camera);const points={};for(const key of Object.keys(anchors)){const v=world(key).project(camera);points[key]={x:(v.x*.5+.5)*container.clientWidth,y:(.5-v.y*.5)*container.clientHeight,visible:Math.abs(v.x)<1&&Math.abs(v.y)<1&&v.z>-1&&v.z<1};}project(points);container.dataset.loaded='true';container.dataset.frames=String(++frames);container.dataset.triangles=String(renderer.info.render.triangles);
+  renderer.render(scene,camera);const points={};for(const key of Object.keys(anchors)){const v=world(key).project(camera);points[key]={x:(v.x*.5+.5)*container.clientWidth,y:(.5-v.y*.5)*container.clientHeight,visible:!inspecting&&Math.abs(v.x)<1&&Math.abs(v.y)<1&&v.z>-1&&v.z<1};}project(points);container.dataset.loaded='true';container.dataset.frames=String(++frames);container.dataset.triangles=String(renderer.info.render.triangles);
  }
  function invalidate(){if(!disposed&&active&&!document.hidden&&!frame)frame=requestAnimationFrame(()=>render());}
+ function applyInspection(){
+  const solo=inspecting&&!!controller;
+  for(const child of group.children)child.visible=!solo||child===controller;
+  wireGroup.visible=!solo;container.dataset.view=solo?'bbox-rear':'bench';fit();
+ }
  function fit(){
+  if(inspecting&&controller){
+   const distance=Math.max(.35,.64/Math.max(.3,camera.aspect))/(2*Math.tan(THREE.MathUtils.degToRad(18)))*1.09;
+   const {x,y}=controller.position;
+   controls.target.set(x,y,.01);camera.position.set(x+distance*.17,y+distance*.36,.01+distance);controls.update();invalidate();return;
+  }
   const mmc=state?.app==='mmc',width=mmc?(compact?.68:1.43):.71,height=mmc?(compact?1.00:.49):.51;
   const centerY=mmc?(compact?.07:.13):.14;
   const distance=Math.max(height,width/Math.max(.3,camera.aspect))/(2*Math.tan(THREE.MathUtils.degToRad(18)))*1.16;
@@ -94,6 +104,6 @@ export async function createGtsocScene(container,project){
  const lost=e=>{e.preventDefault();active=false;cancelAnimationFrame(frame);frame=0;container.dataset.loaded='false';container.dispatchEvent(new CustomEvent('gtsoc-scene-error'));};renderer.domElement.addEventListener('webglcontextlost',lost);
  // A single static readiness frame is independent of stale intersection delivery.
  // It does not start animation, and is requested only for the selected lesson.
- return {paintStatic(){cancelAnimationFrame(frame);frame=0;render(true);},update(s,p=null){const changed=state?.app!==s.app;state=s;phase=p;if(!layout||changed)rebuild();invalidate();},setActive(v){active=!!v;controls.enabled=active;if(!active){cancelAnimationFrame(frame);frame=0;}else invalidate();},fit,dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);ro.disconnect();document.removeEventListener('visibilitychange',visibility);renderer.domElement.removeEventListener('webglcontextlost',lost);controls.dispose();clearLayout();for(const r of resources)r.dispose();renderer.dispose();renderer.domElement.remove();container.dataset.loaded='false';}};
+ return {setInspection(v){if(inspecting!==!!v){inspecting=!!v;applyInspection();}},paintStatic(){cancelAnimationFrame(frame);frame=0;render(true);},update(s,p=null){const changed=state?.app!==s.app;state=s;phase=p;if(!layout||changed)rebuild();invalidate();},setActive(v){active=!!v;controls.enabled=active;if(!active){cancelAnimationFrame(frame);frame=0;}else invalidate();},fit,dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);ro.disconnect();document.removeEventListener('visibilitychange',visibility);renderer.domElement.removeEventListener('webglcontextlost',lost);controls.dispose();clearLayout();for(const r of resources)r.dispose();renderer.dispose();renderer.domElement.remove();container.dataset.loaded='false';}};
 }
 
