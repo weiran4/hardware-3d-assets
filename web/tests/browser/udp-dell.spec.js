@@ -7,6 +7,7 @@ for(const width of [1200,390])test('P35 detached Dell front and rear '+width,asy
  await expect(b.getByRole('link',{name:/7080.*实物/})).toHaveAttribute('href',/^https:/);
  const links=async()=>JSON.parse(await s.getAttribute('data-wire-endpoints'));
  const capture=async k=>{const d=process.env.UDP_DELL_CAPTURE;if(d){await mkdir(d,{recursive:true});await s.screenshot({path:d+'/'+width+'-'+k+'.png'});}};
+ await capture('default');
  await b.locator('[data-udp-connect]').click();await expect(s).toHaveAttribute('data-wires','1');
  const direct=await links();
  expect(direct[0].b).toBe('PC.nic');

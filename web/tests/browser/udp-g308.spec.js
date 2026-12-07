@@ -4,9 +4,11 @@ for(const width of [1280,390])test('P35 detached photographed gigabit switch '+w
  test.setTimeout(90000);await page.setViewportSize({width,height:1000});await page.goto('./#rtds-presentation-35');
  const b=page.locator('.udp-bench'),s=b.locator('.udp-stage'),top=b.locator('[data-udp=topology]'),a=k=>b.locator('[data-udp-inspect='+k+']');
  await expect(s).toHaveAttribute('data-loaded','true');
- await expect(a('switch-front')).toBeHidden();await top.selectOption('switch');
+ await expect(a('switch-front')).toBeHidden();
+ await expect(s).toHaveAttribute('data-switch-diagram-visible','false');await top.selectOption('switch');
  await expect(a('switch-front')).toBeVisible({timeout:4000});
  await expect(s).toHaveAttribute('data-switch-model','moxa-eds-g308-rev-1-5-0');
+ await expect(s).toHaveAttribute('data-switch-diagram-visible','true');
  await expect(b.getByRole('link',{name:/EDS-G308.*实物/}).first()).toHaveAttribute('href',/vb-steuerungstechnik/);
  await b.locator('[data-udp-connect]').click();await b.locator('[data-udp-second]').click();
  await expect(s).toHaveAttribute('data-wires','2');const endpoints=()=>s.getAttribute('data-wire-endpoints');const old=await endpoints();
@@ -17,11 +19,12 @@ for(const width of [1280,390])test('P35 detached photographed gigabit switch '+w
  await b.locator('[data-udp-play]').click();await a('switch-front').focus();await page.keyboard.press('Enter');
  await expect(s).toHaveAccessibleName(/EDS-G308.*正面.*未接线/);await expect(s).toHaveAttribute('data-device-view','switch-front');
  await expect(b).toHaveAttribute('data-playing','false');await expect(s).toHaveAttribute('data-wires-visible','false');expect(await endpoints()).toBe(old);
+ await expect(s).toHaveAttribute('data-switch-diagram-visible','false');
  await expect(b.locator('[data-udp-port=udp]')).toBeHidden();await cap('front');
  await a('switch-rear').click();await expect(s).toHaveAccessibleName(/EDS-G308.*背面.*未接线/);await expect(s).toHaveAttribute('data-device-view','switch-rear');await cap('rear');
- await a('all').click();await expect(s).toHaveAttribute('data-wires-visible','true');expect(await endpoints()).toBe(old);
+ await a('all').click();await expect(s).toHaveAttribute('data-wires-visible','true');await expect(s).toHaveAttribute('data-switch-diagram-visible','true');expect(await endpoints()).toBe(old);
  await a('switch-front').click();await top.selectOption('direct');
  await expect(s).toHaveAttribute('data-device-view','all');await expect(a('switch-front')).toBeHidden();
- await expect(s).not.toHaveAttribute('data-switch-model',/.+/);await expect(s).toHaveAttribute('data-wires','0');
+ await expect(s).not.toHaveAttribute('data-switch-model',/.+/);await expect(s).toHaveAttribute('data-switch-diagram-visible','false');await expect(s).toHaveAttribute('data-wires','0');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
