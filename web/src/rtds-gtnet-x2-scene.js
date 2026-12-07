@@ -18,10 +18,12 @@ export async function createX2Scene(container,project){
  const scene=new THREE.Scene(),group=new THREE.Group(),wireGroup=new THREE.Group(),camera=new THREE.PerspectiveCamera(36,1,.01,30);scene.add(group,wireGroup);scene.add(new THREE.HemisphereLight(0xffffff,0x7a9293,2.7));const light=new THREE.DirectionalLight(0xffffff,3);light.position.set(-1,2,4);scene.add(light);
  const owned=new Set(),exteriorResources=new Set();
  const exterior=buildSel421Exterior(r=>{exteriorResources.add(r);return r;});
- scene.add(exterior);
+ exterior.visible=false;scene.add(exterior);
+ const rexSpecimen=buildRex640Exterior(r=>{exteriorResources.add(r);return r;});
+ rexSpecimen.visible=false;scene.add(rexSpecimen);
  const switchSpecimen=buildGs316v3(r=>{exteriorResources.add(r);return r;});
  switchSpecimen.visible=false;scene.add(switchSpecimen);
- let boardCloseup=false,boardSpecimen=null,rexCloseup=false,rexSpecimen=null,closeup=false,gsFront=false,sel2730View=null,prpSpecimen=null,switches={},anchors={},cables=[],state=null,phase=null,layout=0,signature='',active=true,disposed=false,frame=0,frames=0;
+ let boardCloseup=false,boardSpecimen=null,rexCloseup=false,closeup=false,gsFront=false,sel2730View=null,prpSpecimen=null,switches={},anchors={},cables=[],state=null,phase=null,layout=0,signature='',active=true,disposed=false,frame=0,frames=0;
  container.append(renderer.domElement);const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=false;controls.enablePan=false;controls.minDistance=.3;controls.maxDistance=12;controls.addEventListener('change',invalidate);
  function own(x){owned.add(x);return x;}
  function box(parent,size,pos,color){const m=new THREE.Mesh(own(new THREE.BoxGeometry(...size)),own(new THREE.MeshStandardMaterial({color,roughness:.62})));m.position.fromArray(pos);parent.add(m);return m;}
@@ -64,7 +66,7 @@ export async function createX2Scene(container,project){
  for(const [key,pos,col] of [['GT_A',[-.09,.028,.058],colors.gt],['LAN_A',[-.03,.028,.058],colors.ethernet],['GT_B',[.03,-.028,.058],colors.gt],['LAN_B',[.09,-.028,.058],colors.ethernet]])port(x,'X.'+key,pos,col);
  label('GTNETx2  ·  LOGICAL',[0,.30,.06],.32);
  addSwitch('S_A',[-.20,-.10,0]);addSwitch('S_B',[.20,-.10,0]);updateSwitches(state.switchPhoto);
- const ied=new THREE.Group();ied.position.set(.56,.12,0);group.add(ied);box(ied,[.19,.037,.018],[0,-.085,.056],0x99b5bf);
+ const ied=new THREE.Group();ied.position.set(.56,.12,0);group.add(ied);const iedMap=new THREE.Mesh(own(new THREE.PlaneGeometry(.19,.037)),own(new THREE.MeshBasicMaterial({color:0xdbe7ed})));iedMap.position.set(0,-.085,.060);ied.add(iedMap);
  port(ied,'IED.A',[-.05,-.085,.07],colors.ethernet);port(ied,'IED.B',[.05,-.085,.07],colors.ethernet);
  label('IED A / B · LOGICAL',[.56,.082,.075],.245);
  group.updateMatrixWorld(true);container.dataset.modelCount='5';container.dataset.anchorCount=String(Object.keys(anchors).length);fit();
@@ -76,9 +78,9 @@ export async function createX2Scene(container,project){
  }
  function render(force=false){frame=0;if(disposed||(!active&&!force)||document.hidden||!state||!container.clientWidth||!container.clientHeight)return;buildWires();for(const c of cables){const on=!!state.enabled[c.network];c.mesh.material.opacity=on?1:.24;c.mesh.material.transparent=!on;c.dot.visible=on&&Number.isFinite(phase)&&(state.prp?c.signal!==3:(c.signal===Math.floor(phase)||(c.returnPath&&Math.floor(phase)===2)));if(c.dot.visible){const f=((phase%1)+1)%1;c.dot.position.copy(c.curve.getPoint((c.reverse||(c.returnPath&&Math.floor(phase)===2))?1-f:f));}}
   renderer.render(scene,camera);const points={};for(const key of Object.keys(anchors)){const v=world(key).project(camera);points[key]={x:(v.x*.5+.5)*container.clientWidth,y:(.5-v.y*.5)*container.clientHeight,visible:!boardCloseup&&!rexCloseup&&!closeup&&!gsFront&&!sel2730View&&Math.abs(v.x)<1&&Math.abs(v.y)<1&&v.z>-1&&v.z<1};}
-  if(exterior.visible&&!closeup){
-   const v=exterior.localToWorld(new THREE.Vector3(0,-.024,.006)).project(camera);
-   points.sel421Caption={x:(v.x*.5+.5)*container.clientWidth,y:(.5-v.y*.5)*container.clientHeight,visible:Math.abs(v.x)<1&&Math.abs(v.y)<1};
+  if(rexSpecimen.visible&&!rexCloseup){
+   const v=rexSpecimen.localToWorld(new THREE.Vector3(0,-.128,.08)).project(camera);
+   points.rex640Caption={x:(v.x*.5+.5)*container.clientWidth,y:(.5-v.y*.5)*container.clientHeight,visible:Math.abs(v.x)<1&&Math.abs(v.y)<1};
   }
   project(points);container.dataset.x2View=(boardCloseup?'gtnetx2-component-side':rexCloseup?'rex640-abb-terminal-side':sel2730View)|| (gsFront?'gs316-front':closeup?'sel421-front':'wiring');container.dataset.renderedWires=wireGroup.visible?String(cables.length):'0';container.dataset.loaded='true';container.dataset.frames=String(++frames);container.dataset.triangles=String(renderer.info.render.triangles);
  }
@@ -89,13 +91,16 @@ export async function createX2Scene(container,project){
   const showExterior=!!state&&!state.prp;
   wireGroup.visible=group.visible=!boardCloseup&&!rexCloseup&&!closeup&&!gsFront&&!sel2730View;
   if(boardSpecimen)boardSpecimen.visible=boardCloseup;
-  if(rexSpecimen)rexSpecimen.visible=rexCloseup;
+  const rexOverview=showExterior&&group.visible;
+  rexSpecimen.visible=rexCloseup||rexOverview;
+  rexSpecimen.position.set(rexCloseup?0:.04,rexCloseup?0:-.51,0);
+  rexSpecimen.rotation.y=rexCloseup?0:.36;
+  rexSpecimen.scale.setScalar(rexCloseup?1:1.22);
+  container.dataset.rex640=rexCloseup?'closeup':rexOverview?'overview':'hidden';
   if(prpSpecimen)prpSpecimen.visible=!!sel2730View;
-  exterior.visible=showExterior&&!gsFront&&!rexCloseup&&!boardCloseup;switchSpecimen.visible=gsFront;
-  container.dataset.sel421=exterior.visible?(closeup?'closeup':'overview'):'hidden';
+  exterior.visible=showExterior&&closeup;switchSpecimen.visible=gsFront;
+  container.dataset.sel421=exterior.visible?'closeup':'hidden';
   container.dataset.modelCount=showExterior?'6':'5';
-  exterior.position.set(closeup?0:.05,closeup?0:-.592,0);
-  exterior.scale.setScalar(closeup?1:1.32);
   if(boardCloseup){
    camera.fov=22;camera.updateProjectionMatrix();
    const distance=Math.max(.295,.378/Math.max(.3,camera.aspect))/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));
@@ -155,9 +160,8 @@ export async function createX2Scene(container,project){
  return {paintStatic(){cancelAnimationFrame(frame);frame=0;render(true);},update(s,p=null){const photoChanged=state?.switchPhoto!==s.switchPhoto,modeChanged=state?.prp!==s.prp;state=s;phase=p;if(!layout)rebuild();else if(photoChanged||modeChanged){if(photoChanged)updateSwitches(s.switchPhoto);fit();}invalidate();},showSpecimen(value){boardCloseup=value==='board';
    if(boardCloseup&&!boardSpecimen){boardSpecimen=buildX2BoardExterior(r=>{exteriorResources.add(r);return r;});scene.add(boardSpecimen);}
    rexCloseup=value==='rex640'&&!state?.prp;
-   if(rexCloseup&&!rexSpecimen){rexSpecimen=buildRex640Exterior(r=>{exteriorResources.add(r);return r;});scene.add(rexSpecimen);}
    closeup=value==='sel421'&&!state?.prp;gsFront=value==='gs316'&&!!state?.switchPhoto;
    sel2730View=state?.prp&&['sel2730m-front','sel2730m-rear'].includes(value)?value:null;
    if(sel2730View&&!prpSpecimen){prpSpecimen=buildSel2730m(r=>{exteriorResources.add(r);return r;});scene.add(prpSpecimen);}
-   fit();},setActive(v){active=!!v;controls.enabled=active;if(!active){cancelAnimationFrame(frame);frame=0;}else invalidate();},fit,dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);ro.disconnect();document.removeEventListener('visibilitychange',visibility);renderer.domElement.removeEventListener('webglcontextlost',lost);controls.dispose();clearLayout();for(const r of exteriorResources)r.dispose();exteriorResources.clear();delete container.dataset.sel421;delete container.dataset.x2Switches;delete container.dataset.x2SwitchJacks;delete container.dataset.x2View;const resources=new Set();template.traverse(n=>{if(n.geometry)resources.add(n.geometry);for(const m of n.material?Array.isArray(n.material)?n.material:[n.material]:[]){resources.add(m);for(const v of Object.values(m))if(v?.isTexture)resources.add(v);}});for(const r of resources)r.dispose();renderer.dispose();renderer.domElement.remove();container.dataset.loaded='false';}};
+   fit();},setActive(v){active=!!v;controls.enabled=active;if(!active){cancelAnimationFrame(frame);frame=0;}else invalidate();},fit,dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);ro.disconnect();document.removeEventListener('visibilitychange',visibility);renderer.domElement.removeEventListener('webglcontextlost',lost);controls.dispose();clearLayout();for(const r of exteriorResources)r.dispose();exteriorResources.clear();delete container.dataset.sel421;delete container.dataset.rex640;delete container.dataset.x2Switches;delete container.dataset.x2SwitchJacks;delete container.dataset.x2View;const resources=new Set();template.traverse(n=>{if(n.geometry)resources.add(n.geometry);for(const m of n.material?Array.isArray(n.material)?n.material:[n.material]:[]){resources.add(m);for(const v of Object.values(m))if(v?.isTexture)resources.add(v);}});for(const r of resources)r.dispose();renderer.dispose();renderer.domElement.remove();container.dataset.loaded='false';}};
 }

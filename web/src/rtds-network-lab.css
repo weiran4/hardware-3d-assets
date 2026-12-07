@@ -4,9 +4,9 @@
 .x2-bench{padding:0}.x2-bench .network-stage{height:360px}.x2-live{display:block;padding:9px;border-left:4px solid #458879;background:#f2f7f8;min-height:45px}.x2-bench .network-labels button{font-size:10px}
 
 .x2-sel421-tools p{font-size:.88rem;margin:.35rem 0 .75rem}
-.x2-bench [data-sel421-caption]{position:absolute;pointer-events:none;z-index:2;transform:translateX(-50%);background:white;border:1px solid #dae5eb;border-radius:999px;color:#34536b;font-size:11px;font-weight:650;white-space:nowrap;padding:4px 8px}
+.x2-bench [data-x2-rex640-caption]{position:absolute;pointer-events:none;z-index:2;transform:translateX(-50%);background:white;border:1px solid #dae5eb;border-radius:999px;color:#34536b;font-size:11px;font-weight:650;white-space:nowrap;padding:4px 8px}
 .x2-bench .network-stage[data-sel421="closeup"]{height:290px}
-@media(max-width:600px){.x2-bench .network-stage[data-sel421="closeup"]{height:222px}.x2-bench [data-sel421-caption]{font-size:10px}}
+@media(max-width:600px){.x2-bench .network-stage[data-sel421="closeup"]{height:222px}.x2-bench [data-x2-rex640-caption]{font-size:10px}}
 
 .network-gs316-actions button[aria-pressed=true]{background:#d9eef0;border-color:#678d99;font-weight:650}
 #rtds-three-networks .network-stage:is([data-gs316-view=front],[data-gs316-view=rear]){height:308px}
