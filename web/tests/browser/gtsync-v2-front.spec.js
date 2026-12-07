@@ -5,6 +5,8 @@ for(const width of [1280,390])test('P33 GTSYNC V2 front follows the photo withou
  const host=page.locator('.gtsync-bench'),stage=host.locator('.sync-stage'),preview=host.locator('.sync-v2-exterior'),show=preview.getByRole('button',{name:'看 GTSYNC V2 实物正面'}),back=preview.getByRole('button',{name:'返回接线全景'}),play=host.locator('[data-sync-play]');
  await stage.scrollIntoViewIfNeeded();await expect(stage).toHaveAttribute('data-loaded','true');
  await host.locator('[data-sync-event="acquire"]').click();await expect(host).toHaveAttribute('data-status','locked');
+ await expect(stage).toHaveAttribute('data-sync-geometry','photo-front-and-detached-flat-schematic');
+ if(process.env.SYNC_QA_DIR)await stage.locator('canvas').screenshot({path:process.env.SYNC_QA_DIR+'/gtsync-default-'+width+'.png'});
  const links=await stage.getAttribute('data-links');
  const a=await stage.getAttribute('data-anchor-count');
  await show.focus();await page.keyboard.press('Enter');
@@ -27,6 +29,8 @@ for(const width of [1280,390])test('P33 GTSYNC V2 front follows the photo withou
  if(process.env.SYNC_QA_DIR)await stage.locator('canvas').screenshot({path:process.env.SYNC_QA_DIR+'/gtsync-ports-'+width+'.png'});
  await back.click();await expect(detail).toBeFocused();
  await expect(stage).toHaveAttribute('data-wires-visible','true');
+ await expect(stage).toHaveAttribute('data-sync-geometry','photo-front-and-detached-flat-schematic');
+ await expect(stage).toHaveAttribute('data-links',links);
  await expect(play).toBeEnabled();await expect(host).toHaveAttribute('data-playing','false');
  await host.locator('[data-sync="source"]').selectOption('ptp');
  await host.getByRole('button',{name:'看 SEL-2488 正面'}).click();

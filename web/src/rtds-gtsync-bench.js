@@ -7,46 +7,64 @@ import {createSel2407Exterior,SEL_2407_PHOTO_URL,SEL_2407_TOP_URL} from './rtds-
 
 import {createSel2488Exterior,SEL_2488_FRONT_URL,SEL_2488_REAR_URL,SEL_2488_DIMENSIONS_URL} from './rtds-gtsync-sel2488.js';
 
-// Only NovaCor uses real model anchors; SEL exteriors never supply endpoints.
+// Only NovaCor uses real model anchors. GTSYNC and SEL photo views never supply endpoints.
 const colors={gt:0x9a6330,'gt-fiber':0x9a6330,'st-timing-fiber':0xc18b34,'st-ethernet-fiber':0x2478ac,coax:0x60717f,ethernet:0x2478ac};
 async function createSyncScene(container,project){
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(0xffffff,1);renderer.domElement.setAttribute('aria-hidden','true');
  let template;try{template=(await new GLTFLoader().loadAsync(new URL(publishedModels['novacor-2.0'].glb,document.baseURI).href)).scene;}catch(e){renderer.dispose();throw e;}
  const scene=new THREE.Scene(),group=new THREE.Group(),wireGroup=new THREE.Group(),exterior=new THREE.Group(),camera=new THREE.PerspectiveCamera(36,1,.01,30);scene.add(group,wireGroup,exterior);scene.add(new THREE.HemisphereLight(0xffffff,0x7a9293,2.7));const light=new THREE.DirectionalLight(0xffffff,3);light.position.set(-1,2,4);scene.add(light);
- const owned=new Set();let compact=container.clientWidth<600,sel=null,selCaption=null,sel2488=null,front=false,ptpView=null,syncFront=false,syncModel=null,hands=[],anchors={},cables=[],state=null,phase=null,layout=0,signature='',active=true,disposed=false,frame=0,frames=0;
+ const owned=new Set();let compact=container.clientWidth<600,sel=null,selCaption=null,sel2488=null,front=false,ptpView=null,syncFront=false,syncModel=null,syncOverviewCaption=null,hands=[],anchors={},cables=[],state=null,phase=null,layout=0,signature='',active=true,disposed=false,frame=0,frames=0;
  container.append(renderer.domElement);const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=false;controls.enablePan=false;controls.minDistance=.3;controls.maxDistance=12;controls.addEventListener('change',invalidate);
  function own(x){owned.add(x);return x;}
  function box(parent,size,pos,color){const m=new THREE.Mesh(own(new THREE.BoxGeometry(...size)),own(new THREE.MeshStandardMaterial({color,roughness:.62})));m.position.fromArray(pos);parent.add(m);return m;}
  function label(text,pos,width=.24,parent=group){const canvas=document.createElement('canvas');canvas.width=768;canvas.height=96;const c=canvas.getContext('2d');c.fillStyle='#ffffff';c.fillRect(0,0,768,96);c.fillStyle='#193a4c';c.font='bold 56px sans-serif';c.textAlign='center';c.fillText(text,384,61);const texture=own(new THREE.CanvasTexture(canvas));texture.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(own(new THREE.SpriteMaterial({map:texture,depthTest:false})));sprite.scale.set(width,width/8,1);sprite.position.fromArray(pos);sprite.renderOrder=20;parent.add(sprite);return sprite;}
- function port(parent,key,pos,color){anchors[key]=box(parent,[.012,.009,.008],pos,color);}
+ function logicalShape(parent,geometry,pos,color){const m=new THREE.Mesh(own(geometry),own(new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide})));m.position.fromArray(pos);parent.add(m);return m;}
+ function stroke(parent,a,b,z,color=0x567784,w=.0026){const m=logicalShape(parent,new THREE.PlaneGeometry(Math.hypot(b[0]-a[0],b[1]-a[1])+w*.25,w),[(a[0]+b[0])/2,(a[1]+b[1])/2,z],color);m.rotation.z=Math.atan2(b[1]-a[1],b[0]-a[0]);return m;}
+ function logicalPort(parent,key,pos,color){logicalShape(parent,new THREE.RingGeometry(.0033,.0069,24),pos,color);const anchor=new THREE.Object3D();anchor.position.fromArray(pos);parent.add(anchor);anchors[key]=anchor;}
  function clearWires(){for(const c of cables){c.mesh.geometry.dispose();c.mesh.material.dispose();c.dot.geometry.dispose();c.dot.material.dispose();}cables=[];wireGroup.clear();signature='';}
- function clearLayout(){clearWires();group.clear();exterior.clear();syncModel?.dispose();syncModel=null;sel=null;selCaption=null;sel2488=null;for(const r of owned)r.dispose();owned.clear();anchors={};}
+ function clearLayout(){clearWires();group.clear();exterior.clear();syncModel?.dispose();syncModel=null;syncOverviewCaption=null;sel=null;selCaption=null;sel2488=null;for(const r of owned)r.dispose();owned.clear();anchors={};}
  function find(root,suffix){let result;root.traverse(n=>{if(n.userData.sid?.endsWith('.'+suffix))result=n;});if(!result)throw Error('Confirmed NovaCor anchor unavailable: '+suffix);return result;}
- function apparatus(name,position,count,color){const device=new THREE.Group();device.position.fromArray(position);group.add(device);box(device,[.23,.07,.07],[0,0,0],0xd2dade);box(device,[.222,.055,.004],[0,0,.038],0x243a47);const first=name==='LAN'?0:1;for(let i=0;i<count;i++)port(device,`${name}.p${i+first}`,[-.094+i*.188/Math.max(1,count-1),-.006,.043],color);label(name+' · SCHEMATIC',[0,.056,.04],.24,device);}
+ function clockSymbol(position){
+  const clock=new THREE.Group();clock.name='external-clock-symbol';clock.position.fromArray(position);group.add(clock);
+  logicalShape(clock,new THREE.RingGeometry(.024,.027,48),[0,0,.043],0x567784);
+  stroke(clock,[0,0],[0,.016],.043,0x294655);stroke(clock,[0,0],[.013,-.006],.043,0x294655);
+  stroke(clock,[-.087,-.006],[-.026,-.006],.043);
+  logicalPort(clock,'CLOCK.p1',[-.094,-.006,.043],0x2478ac);
+  label('CLOCK / GM · SYMBOL',[0,.080,.05],.38,clock);
+ }
 
  function rebuild(){
  clearLayout();layout=1;
  const model=template.clone(true);model.scale.setScalar(.6);model.rotation.y=Math.PI;model.position.set(compact?0:.48,compact?-.28:.12,0);group.add(model);
  anchors['N.GTSYNC']=find(model,'gtsync');anchors['N.GT1']=find(model,'gt1');label('NovaCor 2.0',[compact?0:.48,compact?-.12:.27,.06],.3);
- apparatus('CLOCK',[compact?0:-.48,compact?.48:.15,0],1,0x2478ac);label('External clock / GM',[compact?0:-.48,compact?.58:.25,.05],.33);
- const sync=new THREE.Group();sync.position.set(0,.1,0);group.add(sync);box(sync,[.29,.17,.09],[0,0,0],0xc4d0d6);box(sync,[.28,.16,.006],[0,0,.05],0x284b5a);
- for(const [key,pos,col] of [['bnc',[-.10,.035,.058],0x60717f],['st-time',[-.04,.035,.058],0xab7136],['st-ethernet',[.04,-.035,.058],0x2478ac],['rj45',[.035,.035,.058],0x2478ac],['sync-out',[-.07,-.035,.058],0xa3599e],['GT',[.10,-.035,.058],0xab7136]])port(sync,'G.'+key,pos,col);
- label('GTSYNCv2 · SCHEMATIC',[0,.25,.06],.34);
+ clockSymbol([compact?0:-.48,compact?.48:.15,0]);
+ const sync=new THREE.Group();sync.name='gtsync-logical-port-map';sync.position.set(0,.1,0);group.add(sync);
+ const corners=[[-.135,-.064],[.135,-.064],[.135,.064],[-.135,.064]];
+ for(let i=0;i<corners.length;i++)stroke(sync,corners[i],corners[(i+1)%corners.length],.051);
+ stroke(sync,[-.135,0],[.135,0],.051,0x9eb4bc,.0014);
+ for(const [key,pos,col] of [['bnc',[-.10,.035,.058],0x60717f],['st-time',[-.04,.035,.058],0xab7136],['st-ethernet',[.04,-.035,.058],0x2478ac],['rj45',[.035,.035,.058],0x2478ac],['sync-out',[-.07,-.035,.058],0xa3599e],['GT',[.10,-.035,.058],0xab7136]])logicalPort(sync,'G.'+key,pos,col);
+ label('GTSYNC V2 · PORT MAP',[0,.233,.06],.32);
  hands=[];for(const [i,x] of [[0,compact?-.2:-.48],[1,compact?.2:0]]){const pivot=new THREE.Group();pivot.position.set(x,-.12,.06);group.add(pivot);const ring=new THREE.Mesh(own(new THREE.TorusGeometry(.025,.002,6,28)),own(new THREE.MeshBasicMaterial({color:0x627e8f})));pivot.add(ring);const hand=new THREE.Group();pivot.add(hand);box(hand,[.003,.022,.003],[0,.011,.003],i?0x2478ac:0x9a6330);hands.push(hand);label(i?'SIM':'REF',[x,-.17,.065],.12);}
- label('BNC / ST-TIME / RJ45',[0,.18,.07],.27);label('OUT / ST-ETH / GT',[0,-.015,.07],.27);
+ label('BNC / ST-TIME / RJ45',[0,.192,.07],.24);label('OUT / ST-ETH / GT',[0,-.015,.07],.27);
  setPresentation();group.updateMatrixWorld(true);container.dataset.anchorCount=String(Object.keys(anchors).length);fit();
  }
  function setPresentation(){
-  if(syncFront&&!syncModel){
-   syncModel=createGtsyncV2Front(document);syncModel.group.scale.setScalar(.001);exterior.add(syncModel.group);
-  }
-  if(syncModel)syncModel.group.visible=syncFront;
   const irig=state?.showSel2407===true,ptp=state?.showSel2488===true;
   if(!ptp)ptpView=null;
+  if(!irig)front=false;
+  if(!syncModel){
+   syncModel=createGtsyncV2Front(document);exterior.add(syncModel.group);
+   syncOverviewCaption=label('PHOTO · NO WIRES',[0,0,0],.42,exterior);
+  }
+  const overview=!front&&!ptpView&&!syncFront;
+  syncModel.group.visible=overview||!!syncFront;
+  syncModel.group.scale.setScalar(syncFront?.001:compact?.00074:.00105);
+  syncModel.group.position.set(!syncFront&&compact?.190:0,syncFront?0:compact?.320:.340,0);
+  syncOverviewCaption.visible=overview;
+  syncOverviewCaption.position.set(compact?.190:0,compact?.378:.401,.041);
   if(ptpView&&!sel2488){sel2488=createSel2488Exterior(own);sel2488.scale.setScalar(.00165);exterior.add(sel2488);}
   if(sel2488)sel2488.visible=!!ptpView;
   if(irig&&!sel){sel=createSel2407Exterior(own);exterior.add(sel);selCaption=label('SEL-2407 · NO WIRES',[0,0,0],.47,exterior);}
-  if(!irig)front=false;
   if(sel){
    sel.visible=irig&&!syncFront;
    sel.scale.setScalar(compact?.128:.133);
@@ -54,7 +72,8 @@ async function createSyncScene(container,project){
    selCaption.position.copy(sel.position).add(new THREE.Vector3(0,-.045,.025));selCaption.visible=irig&&!front&&!syncFront;
   }
   group.visible=wireGroup.visible=!front&&!ptpView&&!syncFront;
-  exterior.visible=irig||!!ptpView||syncFront;
+  exterior.visible=overview||irig||!!ptpView||!!syncFront;
+  container.dataset.syncGeometry=overview?'photo-front-and-detached-flat-schematic':'inspection';
   container.dataset.wiresVisible=String(wireGroup.visible);
   container.dataset.gtsyncV2View=syncFront||'overview';
   container.dataset.modelCount=ptpView||syncFront?'1':irig?'4':'3';
@@ -110,7 +129,7 @@ export function mountGtsyncBench(root){
  const host=document.createElement('section');host.className='gtsync-bench';root.append(host);
  const choices={source:{pps:'外部 1 PPS',irig:'未调制 IRIG-B B00x',ptp:'PTP v2 外部 Grandmaster',internal:'内部振荡器'},input:{bnc:'BNC 输入','st-time':'ST 时序输入（1 PPS / IRIG-B）','st-ethernet':'ST Ethernet 输入（PTP）',rj45:'RJ45 Ethernet', 'sync-out':'SYNC 输出（错误输入示例）',none:'断开'},medium:{coax:'同轴电缆','st-timing-fiber':'ST 时序光纤','st-ethernet-fiber':'ST Ethernet 光纤',ethernet:'Ethernet',none:'断开'},host:{dedicated:'NovaCor 专用 GTSYNC',gtio:'NovaCor GT1（错误端口）',none:'断开'},hostMedium:{'gt-fiber':'GT 专用光纤',ethernet:'Ethernet（错误介质）',none:'断开'},ptpNetwork:{direct:'直连 Grandmaster','compatible-switch':'已核对兼容的 PTP 交换网络','ordinary-switch':'未核对的普通交换网络'}};
  const names={source:'时间参考',input:'GTSYNCv2 输入端口',medium:'参考输入介质',host:'NovaCor 端口',hostMedium:'主机链路介质',ptpNetwork:'PTP 网络条件'};
- host.innerHTML=`<h3 id="gtsync-bench-heading" tabindex="-1">课件33 · GTSYNCv2 外部时源接线台</h3><p>NovaCor 使用实物模型；接线图中的时源与 GTSYNCv2 是示意，端口位置与比例不能当作实物接线图。外部参考 → GTSYNCv2，GT → NovaCor 专用 GTSYNC 是两条不同链路。</p><div class="sync-controls">${Object.entries(choices).map(([k,v])=>`<label>${names[k]}<select data-sync="${k}">${Object.entries(v).map(([id,t])=>`<option value="${id}">${t}</option>`).join('')}</select></label>`).join('')}</div><div class="sync-actions"><label><input type="checkbox" data-sync="configured">已完成对应模式配置（离线预设）</label><label><input type="checkbox" data-sync="sntp">1 PPS 有有效 SNTP 时刻</label><label><input type="checkbox" data-sync="holdover">启用 Holdover</label></div><div class="sync-actions"><button data-sync-event="acquire">模拟确认锁定</button><button data-sync-event="loss">断开外部参考</button><button data-sync-event="restore">恢复外部参考</button><button data-sync-play>播放</button><button data-sync-replay>重放</button><button data-sync-step>静态步进</button><button data-sync-retry hidden>重试3D</button></div><output class="sync-status" aria-live="polite"></output><div class="sync-stage" role="img" aria-label="GTSYNCv2 外部时源与专用主机链路三维示意"><p class="sync-loading">正在加载3D…</p></div><div class="sync-v2-exterior"><p><strong>GTSYNC V2 正面实物对照。</strong> 可辨认 ST OUT / ST IN、BNC OUT / IN、上下两只 RJ45、SFP 和独立 GT。仅复原照片可见外观，不展示背板，顶盖深度为外观近似。接线回到全景；实物模型不接线。</p><a href="${GTSYNC_V2_FRONT_PHOTO}" target="_blank" rel="noopener noreferrer">RTDS 原厂正面实拍</a> <button type="button" data-sync-v2-focus aria-pressed="false" disabled>看 GTSYNC V2 实物正面</button> <button type="button" data-sync-v2-ports aria-pressed="false" disabled>放大时序和 GT 接口</button> <button type="button" data-sync-v2-reset hidden>返回接线全景</button></div><div class="sync-irig-exterior" hidden><p><strong>SEL-2407 外观参考。</strong> 独立模型不接入仿真线路。显示为静态示意，机身深度为近似，未复刻背面接口。不表示与 GTSYNCv2 的兼容性、接法或同步性能。</p><a href="${SEL_2407_PHOTO_URL}" target="_blank" rel="noopener noreferrer">SEL-2407 厂家实物照片</a> · <a href="${SEL_2407_TOP_URL}" target="_blank" rel="noopener noreferrer">厂家斜视照片</a> <button type="button" data-sync-sel2407-focus aria-pressed="false">看 SEL-2407 正面</button> <button type="button" data-sync-sel2407-reset hidden>返回接线全景</button></div><div class="sync-ptp-exterior" hidden><p><strong>SEL-2488 机架式时钟外观参考。</strong> 正面和背板按同型号公开实物照重建，背板为照片所示双电源、F1–F6 版本。模型不接线，不表示该型号与 GTSYNCv2 的兼容性或接法。</p><a href="${SEL_2488_FRONT_URL}" target="_blank" rel="noopener noreferrer">厂家正面实物照</a> · <a href="${SEL_2488_REAR_URL}" target="_blank" rel="noopener noreferrer">厂家背板实物照</a> · <a href="${SEL_2488_DIMENSIONS_URL}#page=6" target="_blank" rel="noopener noreferrer">厂家尺寸资料</a><div><button type="button" data-sync-sel2488-front aria-pressed="false">看 SEL-2488 正面</button> <button type="button" data-sync-sel2488-rear aria-pressed="false">看 SEL-2488 背板</button> <button type="button" data-sync-sel2488-reset hidden>返回接线全景</button></div></div><p class="sync-link-summary"></p><p class="sync-phase"></p><ul class="sync-issues"></ul><details><summary>GT 主机链路补偿算术</summary><label>光缆长度 m <input data-sync-length type="number" min="0" step="1" value="0"></label><output class="sync-skew"></output><label>同步修正 ns <input data-sync-correction type="number" min="-5000" max="5000" value="0"></label><output class="sync-correction"></output><p>手册 PDF 483：750 ns + 5 ns/m × 长度；软件允许范围需核对，不是测得传播延时，不影响本实验锁定状态。</p></details><details><summary>来源与适用范围</summary><p>课件33；手册 PDF 470–488，专用主机连接471、时源与输入473–479。1 PPS 还需要有效 SNTP 时刻；IRIG-B 为未调制 B00x 并需核对 UTC 字段。ST 时序输入与 ST Ethernet 是不同的物理端口与光学链路，不能因同为 ST 连接器而互换。PTP 使用 Layer 2，并需核对相同 profile、domain 和 peer-delay 条件。BNC 时序口绝不能接 PLC 24 V 输出。PTP 本实验只演示从外部 Grandmaster 接收，不模拟主时钟决策。未展示供电与 SNTP 辅助网络，不表示它们不需要。</p><p>亮点与相位变化仅为状态示意，没有锁定耗时、传播延时或 Holdover 精度保证；不替代厂家配置和电气/光学兼容核对。不依据存在疑点的时间质量表推断精度。</p></details>`;
+ host.innerHTML=`<h3 id="gtsync-bench-heading" tabindex="-1">课件33 · GTSYNCv2 外部时源接线台</h3><p>NovaCor 使用实物模型；GTSYNC V2 实拍前板独立展示，不接线。时源用时钟符号，线缆只连接下方功能图；端点位置不是实物端口坐标。外部参考 → GTSYNCv2，GT → NovaCor 专用 GTSYNC 是两条不同链路。</p><div class="sync-controls">${Object.entries(choices).map(([k,v])=>`<label>${names[k]}<select data-sync="${k}">${Object.entries(v).map(([id,t])=>`<option value="${id}">${t}</option>`).join('')}</select></label>`).join('')}</div><div class="sync-actions"><label><input type="checkbox" data-sync="configured">已完成对应模式配置（离线预设）</label><label><input type="checkbox" data-sync="sntp">1 PPS 有有效 SNTP 时刻</label><label><input type="checkbox" data-sync="holdover">启用 Holdover</label></div><div class="sync-actions"><button data-sync-event="acquire">模拟确认锁定</button><button data-sync-event="loss">断开外部参考</button><button data-sync-event="restore">恢复外部参考</button><button data-sync-play>播放</button><button data-sync-replay>重放</button><button data-sync-step>静态步进</button><button data-sync-retry hidden>重试3D</button></div><output class="sync-status" aria-live="polite"></output><div class="sync-stage" role="img" aria-label="GTSYNCv2 外部时源与专用主机链路三维示意"><p class="sync-loading">正在加载3D…</p></div><div class="sync-v2-exterior"><p><strong>GTSYNC V2 正面实物对照。</strong> 可辨认 ST OUT / ST IN、BNC OUT / IN、上下两只 RJ45、SFP 和独立 GT。仅复原照片可见外观，不展示背板，顶盖深度为外观近似。接线回到全景；实物模型不接线。</p><a href="${GTSYNC_V2_FRONT_PHOTO}" target="_blank" rel="noopener noreferrer">RTDS 原厂正面实拍</a> <button type="button" data-sync-v2-focus aria-pressed="false" disabled>看 GTSYNC V2 实物正面</button> <button type="button" data-sync-v2-ports aria-pressed="false" disabled>放大时序和 GT 接口</button> <button type="button" data-sync-v2-reset hidden>返回接线全景</button></div><div class="sync-irig-exterior" hidden><p><strong>SEL-2407 外观参考。</strong> 独立模型不接入仿真线路。显示为静态示意，机身深度为近似，未复刻背面接口。不表示与 GTSYNCv2 的兼容性、接法或同步性能。</p><a href="${SEL_2407_PHOTO_URL}" target="_blank" rel="noopener noreferrer">SEL-2407 厂家实物照片</a> · <a href="${SEL_2407_TOP_URL}" target="_blank" rel="noopener noreferrer">厂家斜视照片</a> <button type="button" data-sync-sel2407-focus aria-pressed="false">看 SEL-2407 正面</button> <button type="button" data-sync-sel2407-reset hidden>返回接线全景</button></div><div class="sync-ptp-exterior" hidden><p><strong>SEL-2488 机架式时钟外观参考。</strong> 正面和背板按同型号公开实物照重建，背板为照片所示双电源、F1–F6 版本。模型不接线，不表示该型号与 GTSYNCv2 的兼容性或接法。</p><a href="${SEL_2488_FRONT_URL}" target="_blank" rel="noopener noreferrer">厂家正面实物照</a> · <a href="${SEL_2488_REAR_URL}" target="_blank" rel="noopener noreferrer">厂家背板实物照</a> · <a href="${SEL_2488_DIMENSIONS_URL}#page=6" target="_blank" rel="noopener noreferrer">厂家尺寸资料</a><div><button type="button" data-sync-sel2488-front aria-pressed="false">看 SEL-2488 正面</button> <button type="button" data-sync-sel2488-rear aria-pressed="false">看 SEL-2488 背板</button> <button type="button" data-sync-sel2488-reset hidden>返回接线全景</button></div></div><p class="sync-link-summary"></p><p class="sync-phase"></p><ul class="sync-issues"></ul><details><summary>GT 主机链路补偿算术</summary><label>光缆长度 m <input data-sync-length type="number" min="0" step="1" value="0"></label><output class="sync-skew"></output><label>同步修正 ns <input data-sync-correction type="number" min="-5000" max="5000" value="0"></label><output class="sync-correction"></output><p>手册 PDF 483：750 ns + 5 ns/m × 长度；软件允许范围需核对，不是测得传播延时，不影响本实验锁定状态。</p></details><details><summary>来源与适用范围</summary><p>课件33；手册 PDF 470–488，专用主机连接471、时源与输入473–479。1 PPS 还需要有效 SNTP 时刻；IRIG-B 为未调制 B00x 并需核对 UTC 字段。ST 时序输入与 ST Ethernet 是不同的物理端口与光学链路，不能因同为 ST 连接器而互换。PTP 使用 Layer 2，并需核对相同 profile、domain 和 peer-delay 条件。BNC 时序口绝不能接 PLC 24 V 输出。PTP 本实验只演示从外部 Grandmaster 接收，不模拟主时钟决策。未展示供电与 SNTP 辅助网络，不表示它们不需要。</p><p>亮点与相位变化仅为状态示意，没有锁定耗时、传播延时或 Holdover 精度保证；不替代厂家配置和电气/光学兼容核对。不依据存在疑点的时间质量表推断精度。</p></details>`;
  const stage=host.querySelector('.sync-stage'),loading=host.querySelector('.sync-loading'),play=host.querySelector('[data-sync-play]'),retry=host.querySelector('[data-sync-retry]');
  const specimen=host.querySelector('.sync-irig-exterior'),focus=host.querySelector('[data-sync-sel2407-focus]'),reset=host.querySelector('[data-sync-sel2407-reset]');
  const syncButton=host.querySelector('[data-sync-v2-focus]'),syncPorts=host.querySelector('[data-sync-v2-ports]'),syncReset=host.querySelector('[data-sync-v2-reset]');
