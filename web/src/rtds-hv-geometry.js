@@ -4,10 +4,9 @@ import {hvWires} from './rtds-hv-state.js';
 export function createHvAssembly(template){
  const group=new THREE.Group(),geometries=new Set(),materials=new Set(),textures=new Set(),anchors={},cables={};
  const mat=color=>{const m=new THREE.MeshStandardMaterial({color,roughness:.65});materials.add(m);return m;};
- const dark=mat(0x29424e),pale=mat(0xe0e8eb),red=mat(0xbf5757),black=mat(0x3b4850);
- const box=(size,pos,m=pale,parent=group)=>{const g=new THREE.BoxGeometry(...size);geometries.add(g);const n=new THREE.Mesh(g,m);n.position.fromArray(pos);parent.add(n);return n;};
+ const black=mat(0x3b4850);
+ const box=(size,pos,m,parent=group)=>{const g=new THREE.BoxGeometry(...size);geometries.add(g);const n=new THREE.Mesh(g,m);n.position.fromArray(pos);parent.add(n);return n;};
  const node=(pos,parent=group)=>{const n=new THREE.Object3D();n.position.fromArray(pos);parent.add(n);return n;};
- const term=(id,pos,m,parent)=>{box([.009,.009,.006],pos,m,parent);anchors[id]=node([pos[0],pos[1],pos[2]+.005],parent);};
  const board=template.clone(true);board.rotation.x=Math.PI/2;board.position.set(.15,.008,-.015);group.add(board);
  // Reconstructed front geometry from RTDS's public 1600 × 328 photo.
  // The source does not show the rear or the mechanism under the blue cover.
@@ -53,22 +52,38 @@ export function createHvAssembly(template){
   const textMat=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false});materials.add(textMat);
   const print=mesh(new THREE.PlaneGeometry(panelW,panelH),textMat,panel);print.position.z=.0022;
  }
- // Receiver and supply are flat diagram cards, not named equipment or electrical ratings.
- const paper=mat(0xe3ecef);
- function diagram(parent){
-  box([.09,.061,.001],[0,0,0],paper,parent);
-  for(const x of [-.045,.045])box([.001,.061,.001],[x,0,.001],dark,parent);
-  for(const y of [-.0305,.0305])box([.09,.001,.001],[0,y,.001],dark,parent);
+ // Unboxed planar schematic ink only. Neither symbol depicts an actual load or supply.
+ const inkMat=color=>{const m=new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,toneMapped:false});materials.add(m);return m;};
+ const stroke=inkMat(0x294b5a),positive=inkMat(0xb65050),dividerInk=inkMat(0xb5c5cb);
+ function line(x1,y1,x2,y2,z,parent,m=stroke,width=.002){
+  const piece=mesh(new THREE.PlaneGeometry(Math.hypot(x2-x1,y2-y1),width),m,parent);
+  piece.position.set((x1+x2)/2,(y1+y2)/2,z);piece.rotation.z=Math.atan2(y2-y1,x2-x1);
  }
- const relay=new THREE.Group();relay.position.set(-.122,-.065,.03);schematic.add(relay);diagram(relay);
- const lampMat=mat(0x6d7f85);frontCyl(.008,.0012,[-.012,0,.002],lampMat,relay);
- frontCyl(.005,.0012,[-.012,0,.003],paper,relay);
- box([.024,.0013,.001],[.013,0,.002],dark,relay);
- term('rp',[.037,.014,.005],red,relay);term('rm',[.037,-.014,.005],black,relay);
- const supply=new THREE.Group();supply.position.set(-.133,.075,.03);schematic.add(supply);diagram(supply);
- box([.024,.0018,.001],[-.006,.004,.003],dark,supply);
- box([.014,.0018,.001],[-.006,-.005,.003],dark,supply);
- term('sp',[.033,-.012,.006],red,supply);term('sn',[-.021,-.018,.006],black,supply);
+ function terminal(id,x,y,z,parent,m){
+  const ring=mesh(new THREE.RingGeometry(.0023,.0039,28),m,parent);
+  ring.position.set(x,y,z-.0003);anchors[id]=node([x,y,z],parent);
+ }
+ const relay=new THREE.Group();relay.position.set(-.122,-.065,.03);schematic.add(relay);
+ const lampMat=inkMat(0x6d7f85),lampX=-.006,relayZ=.0095;
+ const indicator=mesh(new THREE.CircleGeometry(.0089,32),lampMat,relay);indicator.position.set(lampX,0,relayZ-.0004);
+ const rimGlyph=mesh(new THREE.RingGeometry(.0087,.0107,32),stroke,relay);rimGlyph.position.set(lampX,0,relayZ);
+ for(const sign of [-1,1]){
+  line(lampX-.006,-sign*.006,lampX+.006,sign*.006,relayZ+.0001,relay);
+  const y=sign*.014;
+  line(lampX,sign*.0102,lampX,y,relayZ,relay);
+  line(lampX,y,.0332,y,relayZ,relay);
+ }
+ terminal('rp',.037,.014,.010,relay,positive);terminal('rm',.037,-.014,.010,relay,stroke);
+ const supply=new THREE.Group();supply.position.set(-.133,.075,.03);schematic.add(supply);
+ const supplyZ=.0105;
+ line(.006,-.025,.006,.001,supplyZ,supply);
+ line(-.005,-.026,-.005,-.010,supplyZ,supply);
+ line(.006,-.012,.0292,-.012,supplyZ,supply);
+ line(-.0172,-.018,-.005,-.018,supplyZ,supply);
+ line(.019,.003,.029,.003,supplyZ,supply,positive,.0015);
+ line(.024,-.002,.024,.008,supplyZ,supply,positive,.0015);
+ line(-.021,-.007,-.013,-.007,supplyZ,supply,stroke,.0015);
+ terminal('sp',.033,-.012,.011,supply,positive);terminal('sn',-.021,-.018,.011,supply,stroke);
  anchors.boardLabel=node([.15,.125,.03]);anchors.panelLabel=node([0,.091,.03]);anchors.relayLabel=node([-.122,-.119,.03]);anchors.supplyLabel=node([0,.048,0],supply);
  group.updateMatrixWorld(true);
  const world=n=>n.getWorldPosition(new THREE.Vector3());
@@ -80,7 +95,7 @@ export function createHvAssembly(template){
  cable(world(hv),world(node([.075,0,0],panel)),0x90999d,.004);
  const hv5=lookup.get('gtfpi-v2-2.01-capped.hv5v');if(!hv5)throw Error('GTFPI HV5V语义接口缺失');
  cable(world(hv5),world(node([.075,-.025,0],panel)),0x7f929c,.002);
- box([.44,.009,.17],[0,-.14,.005],mat(0xe9eeee),schematic);
+ for(let i=0;i<19;i++){const x=-.214+i*.023;line(x,-.17,x+.013,-.17,.03,schematic,dividerInk,.0014);}
  let disposed=false;
  return {group,board,panel,sockets,schematic,relay,supply,anchors,cables,update(s,r,phase=null){if(disposed)return;supply.visible=s.mode==='wet'||s.external;lampMat.color.setHex(r.receiver==='asserted'?0x36b282:0x6d7f85);for(const [key,c]of Object.entries(cables)){c.mesh.visible=s.wires.includes(key);c.pulse.visible=c.mesh.visible&&s.mode==='wet'&&r.flow&&Number.isFinite(phase);if(c.pulse.visible)c.pulse.position.copy(c.curve.getPoint(['return','common'].includes(key)?1-phase:phase));}group.userData.closed=s.closed;group.userData.flow=Object.values(cables).some(c=>c.pulse.visible);group.updateMatrixWorld(true);},dispose(){if(disposed)return;disposed=true;geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
 }

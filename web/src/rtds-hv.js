@@ -6,7 +6,7 @@ import {SEL_411L_PHOTO_URL} from './rtds-hv-sel411l.js';
 const sceneNames={front:'GTFPI 板卡、实物参考高压接口面板、离线原理符号及未接线的 SEL-411L 外观参考',panel:'RTDS 250 Vdc 接口面板正面',doble:'Doble F6350e，只看外观，无接线',sel411l:'SEL-411L 正面，只看外观，无接线'};
 export function initHvPanel(root=document.getElementById('rtds-hv-panel')){
  if(!root)return null;
- root.innerHTML=`<header><p class="eyebrow">CORE HARDWARE / 20 · GTFPI V2 / HV OUTPUT</p><h3 id="hv-heading" tabindex="-1">同一固态开关，两种状态回馈。</h3><p>按 RTDS 实物照片重建 250 Vdc 接口面板正面。接收端和外部电源是离线原理符号，不对应特定设备。</p></header>
+ root.innerHTML=`<header><p class="eyebrow">CORE HARDWARE / 20 · GTFPI V2 / HV OUTPUT</p><h3 id="hv-heading" tabindex="-1">同一固态开关，两种状态回馈。</h3><p>按 RTDS 实物照片重建 250 Vdc 接口面板正面。接收端和外部直流电源只画离线电路符号，空心圆是示意端点，不是实物插口。</p></header>
  <nav aria-label="课件页码"><a href="#rtds-gtfpi-protection">18–19 · 低压保护闭环</a><a href="#rtds-presentation-20">20 · HV输出基础</a></nav>
  <p class="hv-warning">安全边界：画面中的125V仅为手册示例。实物高压接线与操作仅限受训人员依正式规程完成。本页不会连接设备，也不提供带电操作步骤。</p>
  <div class="hv-actions"><button id="hv-dry">干接点接收器</button><button id="hv-wet">125V兼容接收器</button></div>
