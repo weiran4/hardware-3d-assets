@@ -17,3 +17,18 @@ test('dual-channel rear grille apertures and connector row follow the photograph
  assert.ok(px('rear-gpib-cavity')>px('rear-ac-surround'));
  assert.ok(rear.children.every(n=>!n.userData.idealTeachingNode));
 });
+
+test('81150A front reconstructs the asymmetric 13+3 switch layout and double bank',()=>{
+ const unit=create81150AExterior(), keypad=unit.getObjectByName('right-keypad');
+ const clusters=['trigger-mode-well','waveform-type-well','advanced-mode-well','utility-column-well'].map(n=>keypad.getObjectByName(n));
+ assert.ok(clusters.every(Boolean),'missing physical key wells, not a single uniform grid');
+ const caps=well=>well.children.filter(o=>o.name==='function-key-cap');
+ assert.deepEqual(clusters.map(c=>caps(c).length),[4,6,3,3]);
+ for(const c of clusters)assert.ok(c.children.some(o=>o.name==='function-key-recess'));
+ assert.ok(clusters[3].position.x-clusters[2].position.x > 26*.16/439);
+ assert.ok(unit.getObjectByName('rotary-and-cursor-recess'));
+ assert.ok(unit.getObjectByName('connector-strip-recess'));
+ const jacks=Array.from({length:9},(_,i)=>unit.getObjectByName('visual-bnc-'+(i+1)));
+ assert.deepEqual(jacks.map(j=>j.userData.visualBank),['external',1,1,1,1,2,2,2,2]);
+ assert.ok(jacks.every(j=>j.userData.selectable===false));
+});

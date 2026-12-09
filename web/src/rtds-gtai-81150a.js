@@ -3,7 +3,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 // Original photo-observed exterior only. No maker artwork/bitmap or physical connection metadata.
 export function create81150AExterior({width=.16}={}){
  const root=new THREE.Group();root.name='81150A-option002-visual-exterior';root.userData={referenceEnvelopeMm:[439,108,456],electricalCompatibility:'not-modeled',physicalHookups:false};
- const S=width/439;const palette={shell:0xb9bcb8,bumper:0x7b8589,face:0xd3d5c8,dark:0x3b484a,screen:0x102b2b,key:0xa6aca0,ink:0x283839,gold:0xbaa15c,silver:0xb7bec0,red:0xa97778,steel:0xa4a6a1,recess:0x171c1c,ivory:0xe3d8b6};const materials={};
+ const S=width/439;const palette={shell:0xb9bcb8,bumper:0x7b8589,face:0xd3d5c8,dark:0x3b484a,screen:0x102b2b,key:0xa6aca0,ink:0x283839,gold:0xbaa15c,silver:0xb7bec0,red:0xa97778,steel:0xa4a6a1,recess:0x171c1c,ivory:0xe3d8b6,well:0xb7b9aa,trim:0xc8cbbd,blueStrip:0x617887,redStrip:0xa96b6b};const materials={};
  for(const[k,c]of Object.entries(palette))materials[k]=new THREE.MeshStandardMaterial({color:c,roughness:k==='gold'?.32:.63,metalness:k==='gold'?.7:k==='silver'?.55:0});
  function box(name,x,y,z,w,h,d,mat='face',round=0,parent=root){const geo=round?new RoundedBoxGeometry(w*S,h*S,d*S,2,round*S):new THREE.BoxGeometry(w*S,h*S,d*S);const o=new THREE.Mesh(geo,materials[mat]);o.name=name;o.position.set(x*S,y*S,z*S);parent.add(o);return o;}
  function cylinder(name,x,y,z,r,d,mat='silver',parent=root){const o=new THREE.Mesh(new THREE.CylinderGeometry(r*S,r*S,d*S,24),materials[mat]);o.name=name;o.rotation.x=Math.PI/2;o.position.set(x*S,y*S,z*S);parent.add(o);return o;}
@@ -12,20 +12,61 @@ export function create81150AExterior({width=.16}={}){
  box('folded-case',0,0,-229,422,98,442,'shell',3);
  for(const z of [-449,-4]){box('bumper-top',0,48,z,439,12,14,'bumper',4);box('bumper-bottom',0,-48,z,439,12,14,'bumper',4);for(const x of [-213,213])box('bumper-side',x,0,z,13,104,14,'bumper',4);}
  box('front-face',0,0,-2,417,89,5,'face',2);
- box('left-dark-instrument-panel',-145,0,1,139,87,3,'dark',1);
+ const left=new THREE.Shape();
+ left.moveTo(-208*S,-43*S);left.lineTo(-65*S,-43*S);
+ left.quadraticCurveTo(-48*S,-24*S,-51*S,2*S);
+ left.quadraticCurveTo(-52*S,24*S,-68*S,43*S);
+ left.lineTo(-208*S,43*S);left.closePath();
+ const instrumentPanel=new THREE.Mesh(new THREE.ExtrudeGeometry(left,{depth:2.4*S,bevelEnabled:false,curveSegments:10}),materials.dark);
+ instrumentPanel.name='left-dark-instrument-panel';instrumentPanel.position.z=1*S;root.add(instrumentPanel);
  box('display-bezel',-144,9,3,88,65,3,'bumper',1);box('screen-unlit',-144,9,5,83,58,1,'screen');
- label('Agilent Technologies',-161,43,5,69,5);label('81150A',-111,43,5,26,5);label('120 MHz PULSE FUNCTION ARBITRARY',-138,38,5,111,3.7);
+ box('display-identity-badge',-144,38.5,5.8,88,7.5,1.3,'face',.5);label('Agilent Technologies',-166,39,6.7,42,3.9);label('81150A',-135,39,6.7,17,4.1,'#325d6d');label('120 MHz',-111,39,6.7,20,3.4);
  // USB aperture and power switch on left, display soft keys bottom/right.
  box('front-usb-metal',-204,11,4,5,15,2,'silver');box('front-usb-throat',-204,11,5.2,3,11,1,'dark');box('power-switch',-204,-28,4,13,9,3,'key',1);label('⏻',-204,-28,6,8,6);
  for(let i=0;i<5;i++)box('display-softkey',-180+i*16,-37,4,11,6,3,'key',1);
- for(const[i,t]of ['Ch 1','Coupling','Ch 2','Graph'].entries()){box('display-side-key',-75,29-i*13,4,18,10,3,'key',1);label(t,-75,29-i*13,6,16,5);}label('Cancel',-75,-38,4,19,5);label('LXI',-68,-45,4,12,4,'#e3e5db');
+ for(const[i,t]of ['Ch 1','Coupling','Ch 2','Graph'].entries()){box('display-side-key',-75,29-i*13,4,18,10,3,'key',1);label(t,-75,29-i*13,6,16,5);}box('cancel-key',-93,-38,4,11,7,3,'key',1);label('Cancel',-93,-38,6,9,4);label('LXI',-68,-45,4,12,4,'#e3e5db');
  const num=new THREE.Group();num.name='numeric-keypad';root.add(num);for(let r=0;r<4;r++)for(let c=0;c<3;c++){const x=-47+c*17,y=34-r*13;box('numeric-key',x,y,4,14,10,3,'key',1,num);label(['7','8','9','4','5','6','1','2','3','0','.','+/−'][r*3+c],x,y,6,8,6);}
- const cursor=new THREE.Group();cursor.name='cursor-pad';root.add(cursor);cylinder('cursor-base',16,19,4,16,2,'dark',cursor);for(const[x,y,w,h]of [[16,27,7,17],[16,11,7,17],[8,19,17,7],[24,19,17,7]])box('cursor-arm',x,y,6,w,h,3,'key',2,cursor);
- cylinder('knob-rim',55,19,5,16,3,'dark');cylinder('main-knob',55,19,8,14,8,'bumper');cylinder('knob-inset',55,19,12.3,6,1,'key');
- for(const x of [43,66])box('under-knob-key',x,-5,4,17,7,3,'key',2);
- const right=new THREE.Group();right.name='right-keypad';root.add(right);const keys=[['More','Cont','Pulse','Trigger','Store'],['Wave','Width','Burst','Sweep','Utility'],['Sine','Duty','Arb','Reset','Help']];for(let r=0;r<3;r++)for(let c=0;c<5;c++){const x=85+c*24,y=33-r*14;box('function-key',x,y,4,17,10,3,'key',1,right);label(keys[r][c],x,y,6,15,4.4);}
- // Nine observed gold BNC shells. All visual, unselected, no teaching anchor attached.
- for(let i=0;i<9;i++){const x=-10+i*26;const p=new THREE.Group();p.name=`visual-bnc-${i+1}`;p.userData={visualBnc:true,selectable:false,role:'exterior-only'};root.add(p);cylinder('bnc-hex-base',x,-33,4,5.9,3,'gold',p);cylinder('bnc-dark-recess',x,-33,6,4.4,2,'dark',p);ring('bnc-shell-rim',x,-33,9,4.7,.9,'gold',p);ring('bnc-inner-insulator',x,-33,8,2.9,.6,'face',p);for(const sign of [-1,1])box('bnc-lock-pin',x+sign*5,-33,8,1.8,2.2,2.5,'gold',0,p);box('bnc-label-strip',x,-19,3,19,7,.5,i>=5?'red':'bumper');}
+ const cursor=new THREE.Group();cursor.name='cursor-pad';root.add(cursor);
+ cylinder('cursor-recess',16,19,3.4,17.7,1.4,'trim',cursor);
+ cylinder('cursor-base',16,19,4.3,16.5,1.1,'well',cursor);
+ // Four rounded petals whose narrow tips meet at the center.
+ for(const [dx,dy,angle]of [[0,8.4,0],[8.4,0,Math.PI/2],[0,-8.4,Math.PI],[-8.4,0,3*Math.PI/2]]){
+  const petal=new THREE.Shape();petal.moveTo(0,-8.1*S);petal.bezierCurveTo(-4.7*S,-4*S,-4.7*S,7*S,0,8.5*S);petal.bezierCurveTo(4.7*S,7*S,4.7*S,-4*S,0,-8.1*S);
+  const mesh=new THREE.Mesh(new THREE.ExtrudeGeometry(petal,{depth:1.6*S,bevelEnabled:true,bevelSize:.35*S,bevelThickness:.35*S,bevelSegments:2,curveSegments:7}),materials.key);
+  mesh.name='cursor-petal';mesh.rotation.z=angle;mesh.position.set((16+dx)*S,(19+dy)*S,5.1*S);cursor.add(mesh);
+ }
+ box('rotary-and-cursor-recess',55,16,3,39,52,1.8,'trim',4);
+ cylinder('knob-rim',55,21,5,16,3,'dark');cylinder('main-knob',55,21,8.4,13.8,8,'bumper');cylinder('knob-inset',55,21,12.7,9.8,1,'key');
+ for(const [i,x]of [44,66].entries()){
+  const rocker=box('under-knob-rocker',x,-4,4.8,16,7.5,3,'key',3);rocker.rotation.z=(i?-.12:.12);
+ }
+ // Manufacturer's front-panel figure, p. 11, and the dual-channel face photo:
+ // five keys on the first row, four below each, and one separated utility column.
+ const right=new THREE.Group();right.name='right-keypad';root.add(right);
+ function switchWell(name,x,w,keys){
+  const group=new THREE.Group();group.name=name;group.position.x=x*S;right.add(group);
+  box('function-key-surround',0,22,2.1,w+1,43,1.2,'trim',2.5,group);
+  box('function-key-recess',0,22,3,w,40,1.1,'well',2,group);
+  for(const[dx,y,t]of keys){
+   box('function-key-shadow',dx,y,3.9,13.6,10.3,1,'bumper',1.7,group);
+   box('function-key-cap',dx,y,5.3,12.8,9,2.6,'key',1.6,group);
+   label(t,x+dx,y,6.9,11.8,4.5);
+  }
+ }
+ switchWell('trigger-mode-well',92.5,33,[[-8,35,'Man'],[8,35,'Cont'],[8,22,'Trig'],[8,9,'Gated']]);
+ switchWell('waveform-type-well',128,33,[[-8,35,'Pulse'],[8,35,'Square'],[-8,22,'Sine'],[8,22,'Ramp'],[-8,9,'Noise'],[8,9,'Arb']]);
+ switchWell('advanced-mode-well',154.5,17,[[0,35,'Mod'],[0,22,'Sweep'],[0,9,'Burst']]);
+ switchWell('utility-column-well',188,17,[[0,35,'Store/Recall'],[0,22,'Utility'],[0,9,'Help']]);
+ // The connector strip is a physical recess; sockets and colored group tags remain decorative.
+ box('connector-strip-recess',93,-32,2.7,224,28,1.3,'trim',2);
+ for(let i=0;i<9;i++){
+  const x=-10+i*26,bank=i===0?'external':i<5?1:2;
+  const p=new THREE.Group();p.name=`visual-bnc-${i+1}`;p.userData={visualBnc:true,selectable:false,role:'exterior-only',visualBank:bank};root.add(p);
+  cylinder('bnc-hex-base',x,-33,4,5.9,3,'gold',p);cylinder('bnc-dark-recess',x,-33,6,4.4,2,'dark',p);
+  ring('bnc-shell-rim',x,-33,9,4.7,.9,'gold',p);ring('bnc-inner-insulator',x,-33,8,2.9,.6,'face',p);
+  for(const sign of [-1,1])box('bnc-lock-pin',x+sign*5,-33,8,1.8,2.2,2.5,'gold',0,p);
+  box('bnc-label-strip',x,-19,3.5,18,6.5,.7,bank==='external'?'ivory':bank===1?'blueStrip':'redStrip',.45,p);
+ }
  // Keysight 5989-6433 p.5, photographed dual-channel unit. Coordinates are as viewed from the rear.
  const rear=new THREE.Group();rear.name='rear-photo-oriented';rear.scale.x=-1;root.add(rear);
  box('rear-upper-folded-cover',0,18,-453,397,32,3,'shell',1,rear);
