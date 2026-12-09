@@ -70,3 +70,34 @@ test('SEL-751A rear represents only the pictured option set, with no teaching en
   for(const node of Object.values(m.anchors))for(let x=node;x;x=x.parent)assert.notEqual(x,rear);
  }finally{m.dispose();}
 });
+
+test('the state return monitor is an unboxed planar symbol with the original wire endpoints and three states',()=>{
+ const board=new THREE.Group();const lv=new THREE.Object3D();lv.userData.sid='gtfpi-v2-2.01-capped.lv';board.add(lv);
+ const m=createGtfpiAssembly(board);
+ try{
+  const {receiver,anchors,cables}=m;
+  const shapes=receiver.children.filter(n=>n.isMesh);
+  assert.ok(shapes.length>0&&shapes.every(n=>['PlaneGeometry','CircleGeometry','RingGeometry'].includes(n.geometry.type)),
+   'monitor overlay must not contain a box, connector housing or cylinder');
+  assert.equal(receiver.userData.externalDevice,false);
+  assert.equal(m.diagram.children.some(n=>n.geometry?.type==='BoxGeometry'),false,'no opaque stand under the schematic');
+  for(const [anchor,key,y] of [['sense','feedback',.018],['zero','feedbackGround',-.018]]){
+   assert.equal(anchors[anchor].parent,receiver);
+   assert.deepEqual(anchors[anchor].position.toArray(),[.043,y,.025+.004]);
+   const ring=receiver.getObjectByName('status-node-'+anchor);
+   assert.equal(ring.geometry.type,'RingGeometry');
+   assert.deepEqual(ring.position.toArray().slice(0,2),[.043,y]);
+   assert.deepEqual(cables[key].curve.points.at(-1).toArray(),anchors[anchor].getWorldPosition(new THREE.Vector3()).toArray());
+  }
+  const indicator=receiver.getObjectByName('status-indicator');
+  const state={closed:false,wires:[]};
+  const colors=[null,5,0].map(value=>{
+   m.update(state,{receiver:value});
+   return indicator.material.color.getHex();
+  });
+  assert.equal(new Set(colors).size,3);
+  assert.ok(!cables.feedback.mesh.visible&&!cables.feedbackGround.mesh.visible);
+  m.update({...state,wires:['feedback','feedbackGround']},{receiver:5});
+  assert.ok(cables.feedback.mesh.visible&&cables.feedbackGround.mesh.visible);
+ }finally{m.dispose();}
+});
