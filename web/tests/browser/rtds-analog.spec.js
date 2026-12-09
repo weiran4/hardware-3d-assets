@@ -71,7 +71,7 @@ for(const [width,height]of [[1366,768],[1440,900]])test(`real wiring, meter, wav
   await unchanged();await viewportEssentials(page,'automatic-yield',{unobscured:true});await shot(page,`unobscured-viewport-${width}x${height}`,true);
   await contact(page);await aligned(page);await viewportEssentials(page,'contact');
   expect((await page.locator('#analog-model-scene canvas').boundingBox()).width).toBeGreaterThan(300);expect((await page.locator('#analog-source-wave').boundingBox()).width).toBeGreaterThan(180);expect((await page.locator('.analog-fpao-path img').boundingBox()).width).toBeGreaterThanOrEqual(80);
-  for(const s of ['.analog-anchor-label','.analog-wave-axis','.analog-fpao-path b','.analog-card h4','.analog-meter-screen>span'])expect(await page.locator(s).first().evaluate(n=>parseFloat(getComputedStyle(n).fontSize))).toBeGreaterThanOrEqual(12);await shot(page,`contact-viewport-${width}x${height}`,true);
+  for(const s of ['.analog-anchor-label','.analog-wave-axis','.analog-fpao-path b','.analog-card h4','#analog-meter-status'])expect(await page.locator(s).first().evaluate(n=>parseFloat(getComputedStyle(n).fontSize))).toBeGreaterThanOrEqual(12);await shot(page,`contact-viewport-${width}x${height}`,true);
 });
 
 test('one click starts both waveforms and probes together; replay, pause and terminal RMS need no chapter clicks',async({page})=>{
@@ -118,4 +118,31 @@ test('late real-model completion stays inactive after generic-mode and document-
 
 test('optional library inspection cannot overwrite a newer same-model physical interface choice',async({page})=>{
  await ready(page);let release,seen;const hold=new Promise(r=>release=r),requested=new Promise(r=>seen=r);let calls=0;await page.route('**/assets/rtds/novacor-2.0-2023.glb',async route=>{if(++calls===1){seen();await hold;}await route.continue();});await inspectButton(page);await requested;await page.locator('[data-variant="novacor-2.0"]').click();await expect(page.locator('[data-group="analogue"]')).toBeVisible();await page.locator('[data-group="analogue"]').click();await selectPhysical(page,'novacor-2.0-2023.ao2');release();await expect(page.locator('#rtds-scene')).toHaveAttribute('data-loaded','true');await page.waitForLoadState('networkidle');await expect(page.locator('#rtds-scene')).toHaveAttribute('data-highlight-ids','novacor-2.0-2023.ao2');await expect(page.locator('#rtds-scene canvas')).toHaveCount(1);
+});
+
+test('87V keeps the four front jacks and ends the unchanged lesson wires on COM and V at desktop and mobile widths',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ for(const width of [1366,390]){
+  await page.setViewportSize({width,height:950});
+  await page.goto('./#rtds-analog');
+  await expect(page.locator('#analog-model-scene')).toHaveAttribute('data-loaded','true');
+  const meter=page.locator('.analog-meter');
+  await expect(meter.locator('[data-meter-model="fluke-87v-2074974"]')).toBeVisible();
+  const jacks=meter.locator('[data-meter-jack]');
+  expect(await jacks.evaluateAll(nodes=>nodes.map(n=>n.dataset.meterJack))).toEqual(['A','mA/µA','COM','V/Ω']);
+  const positions=await jacks.evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().left));
+  expect(positions).toEqual([...positions].sort((a,b)=>a-b));
+  const face=await meter.locator('[data-meter-model]').boundingBox();
+  expect(face.width/face.height).toBeGreaterThan(.47);
+  expect(face.width/face.height).toBeLessThan(.56);
+  await expect(meter.getByRole('link',{name:/原厂照片/})).toHaveAttribute('href',/^https:\/\/www\.fluke\.com\//);
+  await page.locator('#analog-play').click();
+  await expect(page.locator('#analog-meter-value')).toHaveText('3.54');
+  await expect.poll(()=>page.evaluate(()=>Math.max(...[['black','com'],['red','v']].map(([color,jack])=>{
+   const w=document.getElementById('analog-'+color+'-wire'),p=w.getPointAtLength(w.getTotalLength()),a=new DOMPoint(p.x,p.y).matrixTransform(w.getScreenCTM());
+   const b=document.getElementById('analog-meter-'+jack).getBoundingClientRect();
+   return Math.hypot(a.x-b.x-b.width/2,a.y-b.y-b.height/2);
+  })))).toBeLessThan(1.5);
+  await aligned(page);
+ }
 });

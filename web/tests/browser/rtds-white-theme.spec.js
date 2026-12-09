@@ -65,7 +65,7 @@ test('white analog cards preserve the real model, meter and distinct red-black p
  await surfaces(page,['#rtds-analog-lesson','.analog-dashboard','.analog-bench','.analog-hardware','.analog-signals','.analog-source-card','.analog-scale-card','.analog-output-card']);
  await stages(page,['.analog-model-wrap']);await page.locator('#analog-play').click();await expect(page.locator('#analog-meter-value')).toHaveText('3.54');await page.locator('#analog-pause').click();
  if(await page.locator('.rtds-pip').isVisible())await page.locator('[data-pip-action="close"]').click();
- await expect(page.locator('#analog-red-wire')).toHaveCSS('stroke','rgb(183, 68, 49)');await expect(page.locator('#analog-black-wire')).toHaveCSS('stroke','rgb(52, 73, 64)');await expect(page.locator('.analog-meter')).toHaveCSS('background-color','rgb(203, 164, 79)');
+ await expect(page.locator('#analog-red-wire')).toHaveCSS('stroke','rgb(183, 68, 49)');await expect(page.locator('#analog-black-wire')).toHaveCSS('stroke','rgb(52, 73, 64)');await expect(page.locator('.analog-meter')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');await expect(page.locator('.analog-meter-face')).toBeVisible();
  // The contact closeup may legitimately fill the canvas with the physical chassis.
  await pixels(page,'#analog-model-scene canvas',{backgroundVisible:false});await shot(page,'analog-model-and-meter');
  await page.locator('#analog-model-front').click();await expect(page.locator('#analog-model-scene')).toHaveAttribute('data-view','front');

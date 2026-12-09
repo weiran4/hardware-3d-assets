@@ -43,7 +43,8 @@ test('brand treatment keeps physical materials, amber inspection emission and me
  assert.doesNotMatch(main,/\.rtds-highlight-main/);assert.match(readFileSync('src/rtds-interaction.js','utf8'),/new Color\('#ffc477'\)/);
  assert.match(analog,/\.analog-wire\.black\{stroke:#344940\}/);
  assert.match(analog,/\.analog-wire\.red\{stroke:#b74431\}/);
- assert.match(analog,/\.analog-meter\{[^}]*background:#cba44f/);
+ assert.match(analog,/\.analog-meter-shell\{[^}]*fill:#c88c17/);
+ assert.match(analog,/\.analog-meter-solid\{[^}]*transform-style:preserve-3d/);
  assert.match(analog,/--signal:#176f7a;--output:#b64d35/);
  assert.match(analog,/\.analog-lesson #analog-play\{[^}]*background:var\(--brand-red\)/);
  assert.doesNotMatch(main+analog,/\.rtds-pip-(?:capable|active)\b/,'theme must never reserve a PiP gutter');

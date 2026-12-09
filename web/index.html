@@ -86,7 +86,84 @@
   <div id="analog-dashboard" class="analog-dashboard">
    <div class="analog-bench" id="analog-bench">
     <article class="analog-hardware"><header><h4>NovaCor 2.0 · 真实模型接点</h4></header><div class="analog-model-toolbar"><button id="analog-model-front" aria-pressed="false" disabled>机箱正面</button><button id="analog-model-detail" aria-pressed="true" disabled>接点近看</button><button id="analog-model-in" aria-label="放大教学模型" disabled>＋</button><button id="analog-model-out" aria-label="缩小教学模型" disabled>−</button></div><div class="analog-model-wrap"><div id="analog-model-scene" role="img" aria-label="原有 NovaCor 2.0 三维机箱，红表笔接前部输出 1，黑表笔接模拟地 1"></div><div id="analog-model-label" hidden></div><div id="analog-model-loading" role="status">正在载入原有 NovaCor 3D 模型…</div><button id="analog-model-retry" hidden>重试载入 3D 模型</button><i id="analog-output-socket" class="analog-anchor-marker red" data-endpoint="novacor-2.0-2023.ao1" hidden aria-label="真实模型输出 1 锚点"></i><i id="analog-ground-socket" class="analog-anchor-marker black" data-endpoint="novacor-2.0-2023.gnd1" hidden aria-label="真实模型模拟地 1 锚点"></i><span id="analog-output-anchor-label" class="analog-anchor-label red" hidden>输出 1 · 红表笔</span><span id="analog-ground-anchor-label" class="analog-anchor-label black" hidden>模拟地 1 · 黑表笔</span></div><p id="analog-model-context" class="analog-model-context">输出 1（红） / 模拟地 1（黑）</p></article>
-    <article class="analog-meter" aria-label="教学万用表：交流电压有效值"><div class="analog-meter-top"><span>AC VOLTS</span><b>教学表</b></div><div class="analog-meter-screen"><div><span>V~</span><span>RMS</span></div><strong id="analog-meter-value">— —</strong><span id="analog-meter-status">等待表笔接触</span></div><div class="analog-meter-dial" aria-hidden="true"><span>V~</span><i></i></div><div class="analog-meter-jacks"><div><i id="analog-meter-com"></i><span>COM</span></div><div><i id="analog-meter-v"></i><span>V</span></div></div></article>
+    <article class="analog-meter" aria-label="Fluke 87V 正面外观与交流有效值教学读数">
+     <div class="analog-meter-relief" data-meter-model="fluke-87v-2074974">
+      <div class="analog-meter-solid">
+       <!-- Original fixed-view geometry. Shell slices span the specified 52 mm depth; no rear details. -->
+       <svg class="analog-meter-shell" viewBox="0 0 98 201" aria-hidden="true" focusable="false">
+        <defs><path id="analog-meter-holster" d="M8 5Q49-5 89 5Q98 7 98 18L97 74L95 133L96 175L94 186Q93 194 84 197Q49 206 15 197Q5 195 3 185L2 173L2 137L1 76L0 18Q0 8 8 5Z"/></defs>
+       </svg>
+       <svg class="analog-meter-shell" style="--slice:1" viewBox="0 0 98 201" aria-hidden="true" focusable="false"><use href="#analog-meter-holster"/></svg>
+       <svg class="analog-meter-shell" style="--slice:2" viewBox="0 0 98 201" aria-hidden="true" focusable="false"><use href="#analog-meter-holster"/></svg>
+       <svg class="analog-meter-shell" style="--slice:3" viewBox="0 0 98 201" aria-hidden="true" focusable="false"><use href="#analog-meter-holster"/></svg>
+       <svg class="analog-meter-shell" style="--slice:4" viewBox="0 0 98 201" aria-hidden="true" focusable="false"><use href="#analog-meter-holster"/></svg>
+       <svg class="analog-meter-shell" style="--slice:5" viewBox="0 0 98 201" aria-hidden="true" focusable="false"><use href="#analog-meter-holster"/></svg>
+       <svg class="analog-meter-shell" style="--slice:6" viewBox="0 0 98 201" aria-hidden="true" focusable="false"><use href="#analog-meter-holster"/></svg>
+       <svg class="analog-meter-shell" style="--slice:7" viewBox="0 0 98 201" aria-hidden="true" focusable="false"><use href="#analog-meter-holster"/></svg>
+       <svg class="analog-meter-shell" style="--slice:8" viewBox="0 0 98 201" aria-hidden="true" focusable="false"><use href="#analog-meter-holster"/></svg>
+       <svg class="analog-meter-shell" style="--slice:9" viewBox="0 0 98 201" aria-hidden="true" focusable="false"><use href="#analog-meter-holster"/></svg>
+       <svg class="analog-meter-shell" style="--slice:10" viewBox="0 0 98 201" aria-hidden="true" focusable="false"><use href="#analog-meter-holster"/></svg>
+       <svg class="analog-meter-shell" style="--slice:11" viewBox="0 0 98 201" aria-hidden="true" focusable="false"><use href="#analog-meter-holster"/></svg>
+       <svg class="analog-meter-shell" style="--slice:12" viewBox="0 0 98 201" aria-hidden="true" focusable="false"><use href="#analog-meter-holster"/></svg>
+       <svg class="analog-meter-face" viewBox="0 0 98 201" role="group" aria-label="万用表正面：两只电流插孔未接，黑线接 COM，红线接 V/Ω">
+        <defs>
+         <linearGradient id="analog-87v-rubber" x2=".9" y2="1"><stop stop-color="#ffcd37"/><stop offset=".48" stop-color="#f4b81b"/><stop offset="1" stop-color="#d9940a"/></linearGradient>
+         <linearGradient id="analog-87v-panel" x2=".74" y2="1"><stop stop-color="#454749"/><stop offset="1" stop-color="#25272a"/></linearGradient>
+         <linearGradient id="analog-87v-lcd" x2=".7" y2="1"><stop stop-color="#dfecdf"/><stop offset="1" stop-color="#aebfb4"/></linearGradient>
+         <linearGradient id="analog-87v-wheel" x2=".8" y2="1"><stop stop-color="#656669"/><stop offset="1" stop-color="#242529"/></linearGradient>
+         <linearGradient id="analog-87v-key" x2=".2" y2="1"><stop stop-color="#a8a9a6"/><stop offset="1" stop-color="#646765"/></linearGradient>
+         <g id="analog-87v-jack-hole"><circle r="7.1" fill="#121415"/><circle r="5.9" fill="#8a8a83"/><circle r="4.55" fill="#29292a"/><circle r="3.35" fill="#090a0a"/></g>
+        </defs>
+        <use href="#analog-meter-holster" fill="url(#analog-87v-rubber)"/>
+        <path d="M5 44L6 116L5 166M93 43L91 119L92 166M6 179Q7 192 22 194Q49 200 79 194Q90 191 91 182" fill="none" stroke="#a86a0b" stroke-width="1.25" opacity=".62"/>
+        <path d="M5 24Q5 10 24 8Q57 3 85 9Q92 12 93 26M7 118V167M91 120V169" fill="none" stroke="#ffe68b" stroke-width="1.4" opacity=".73"/>
+        <path d="M21 9H77Q87 9 89 20L90 41L89 96L89 152L87 171Q86 178 76 181Q49 185 21 181Q9 179 8 170L8 134L8 93L7 41L8 22Q9 10 21 9Z" fill="#151718" stroke="#a96d13" stroke-width="1.6"/>
+        <path d="M21 11H76Q86 12 87 21L88 40L87 94L87 152L85 169Q84 177 75 179Q49 183 22 179Q11 177 10 169L10 134L10 93L9 40L10 22Q11 12 21 11Z" fill="url(#analog-87v-panel)" stroke="#5b5851" stroke-width=".8"/>
+        <path d="M12 23Q12 20 17 19H80Q84 19 85 23L84 56Q84 58 81 58H16Q12 58 12 56Z" fill="#101314" stroke="#5c5d58" stroke-width="1.2"/>
+        <path d="M15 24Q15 22 18 22H79Q82 22 82 25V53Q82 55 79 55H18Q15 55 15 53Z" fill="url(#analog-87v-lcd)" stroke="#303d38" stroke-width="1.2"/>
+        <path d="M17 26Q18 24 21 24H77" fill="none" stroke="#f2f5e3" stroke-width=".75" opacity=".75"/>
+        <g class="analog-meter-mark" aria-hidden="true" font-family="system-ui,sans-serif" font-size="4.15">
+         <path d="M15 14H36V19H15Z" fill="#ffcc35"/><text x="17" y="17.7" fill="#27231c" font-weight="800">FLUKE</text>
+         <text x="38" y="17.8" fill="#eeece2" font-weight="600">87V  TRUE RMS</text>
+         <text x="75" y="38" fill="#364838" text-anchor="middle">V~</text>
+         <path d="M22 49H75M22 49v2m6-2v1m5-1v1m5-1v2m5-2v1m5-1v1m5-1v2m5-2v1m5-1v1m5-1v2" fill="none" stroke="#526455" stroke-width=".55"/>
+        </g>
+        <text id="analog-meter-value" class="analog-meter-mark" x="67" y="43" text-anchor="end" fill="#1f3330" font-family="monospace" font-size="17" font-weight="600">— —</text>
+        <g stroke="#17191a" stroke-width="1">
+         <rect x="14" y="60" width="14" height="6" rx="3" fill="#f1c43e"/>
+         <rect x="32" y="60" width="14" height="6" rx="3" fill="url(#analog-87v-key)"/>
+         <rect x="51" y="60" width="14" height="6" rx="3" fill="url(#analog-87v-key)"/>
+         <rect x="69" y="60" width="14" height="6" rx="3" fill="url(#analog-87v-key)"/>
+         <circle cx="21" cy="73" r="3.5" fill="url(#analog-87v-key)"/>
+         <rect x="32" y="70" width="14" height="6" rx="3" fill="url(#analog-87v-key)"/>
+         <rect x="51" y="70" width="14" height="6" rx="3" fill="url(#analog-87v-key)"/>
+         <rect x="69" y="70" width="14" height="6" rx="3" fill="url(#analog-87v-key)"/>
+        </g>
+        <g class="analog-meter-mark" aria-hidden="true" font-family="system-ui,sans-serif" fill="#f1efe7" font-size="2.65" text-anchor="middle">
+         <text x="39" y="64">MIN MAX</text><text x="58" y="64">RANGE</text><text x="76" y="64">HOLD</text>
+         <text x="21" y="74">☼</text><text x="39" y="74">◁</text><text x="58" y="74">REL Δ</text><text x="76" y="74">Hz %</text>
+         <text x="49" y="86">Ω</text><text x="34" y="86">mV</text><text x="62" y="87">♪</text><text x="24" y="98">V⎓</text><text x="72" y="98">A</text><text x="20" y="111">V~</text><text x="77" y="111">mA</text><text x="21" y="126">OFF</text><text x="77" y="124">µA</text>
+         <path d="M49 87v3m-14-2 3 3m-11 7 3 1m-8 10 4-1m39-16 2-3m5 9 3-2m-3 12 4 1m-9 12 3 2" stroke="#dedccd" fill="none" stroke-width=".68"/>
+        </g>
+        <circle cx="49" cy="111" r="23.6" fill="#1b1c1e" stroke="#6c6e6b" stroke-width=".85"/>
+        <circle cx="49" cy="110.8" r="22.1" fill="url(#analog-87v-wheel)" stroke="#262629" stroke-width=".9"/>
+        <path d="M40 91h18M36 93h26M33 96h32M31 98h36M29 101h40M28 104h42M28 107h42M28 117h42M30 120h38M32 123h34M35 126h28M39 129h20" stroke="#151618" stroke-width=".55" opacity=".82"/>
+        <path d="M29 109Q29 106 33 106H67Q70 108 69 113Q68 116 64 116H33Q29 115 29 112Z" fill="#292a2d" stroke="#454647" stroke-width="1"/>
+        <path class="analog-meter-mark" d="M29 110H35" stroke="#eee9d5" stroke-width="1.45" stroke-linecap="round"/>
+        <g class="analog-meter-mark" aria-hidden="true" font-family="system-ui,sans-serif" fill="#f0ede2" font-size="4.05" text-anchor="middle">
+         <text x="18" y="150">A</text><text x="38" y="150">mA µA</text><text x="58" y="150">COM</text><text x="78" y="150">V Ω</text>
+         <path d="M15 168v3h27v-3m14 0v3h24v-3M27 175h14m17 0h18m-30 0 3-4 3 4z" fill="none" stroke="#d3cdb6" stroke-width=".55"/>
+        </g>
+        <g data-meter-jack="A" transform="translate(18 158)" aria-label="A，未接"><use href="#analog-87v-jack-hole"/><circle r="5.75" fill="none" stroke="#a0483d" stroke-width="1.1"/></g>
+        <g data-meter-jack="mA/µA" transform="translate(38 158)" aria-label="mA/µA，未接"><use href="#analog-87v-jack-hole"/><circle r="5.75" fill="none" stroke="#a0483d" stroke-width="1.1"/></g>
+        <g data-meter-jack="COM" transform="translate(58 158)" aria-label="COM，黑线"><use href="#analog-87v-jack-hole"/><circle id="analog-meter-com" r="3.35" fill="#090a0a"/></g>
+        <g data-meter-jack="V/Ω" transform="translate(78 158)" aria-label="V/Ω，红线"><use href="#analog-87v-jack-hole"/><circle r="5.75" fill="none" stroke="#a0483d" stroke-width="1.1"/><circle id="analog-meter-v" r="3.35" fill="#090a0a"/></g>
+       </svg>
+      </div>
+     </div>
+     <p id="analog-meter-status">等待表笔接触</p>
+     <a href="https://www.fluke.com/en-us/product/electrical-testing/digital-multimeters/fluke-87v" target="_blank" rel="noopener noreferrer">Fluke 87V 原厂照片 ↗</a>
+    </article>
     <svg id="analog-probe-overlay" class="analog-probe-overlay" aria-hidden="true"><path id="analog-black-wire" class="analog-wire black"/><path id="analog-red-wire" class="analog-wire red"/><g id="analog-black-probe" class="analog-probe black"><path class="analog-probe-tip" d="M0 0V14"/><path class="analog-probe-body" d="M0 16V40"/></g><g id="analog-red-probe" class="analog-probe red"><path class="analog-probe-tip" d="M0 0V14"/><path class="analog-probe-body" d="M0 16V40"/></g></svg>
    </div>
    <div class="analog-signals">
@@ -97,7 +174,7 @@
   </div>
   <p id="analog-caption" class="analog-caption" role="status">一键同步播放波形与表笔；接触真实模型接点后读取交流有效值。</p>
   <p class="analog-rms-note">硬件范围 <b>±10 V 峰值</b>；本例只用 <b>±5 V 峰值</b>。理想正弦：5 / √2 ≈ <b>3.54 V RMS</b>（10 V 峰峰值）。</p>
-  <details class="analog-evidence"><summary>参数、依据与边界</summary><p>沿用原有模型的估计几何，不验证插孔规格、配接或插入深度。按理想高输入阻抗万用表显示正弦理论读数；不代表真实测量。</p><p>等效缩放 k = 5 / (220√2)，不对应已核实的软件参数栏。50 Hz 示例采用 200 倍慢放：屏幕 4 秒 = 仿真 20 ms，非硬件实时运行。</p><div class="analog-footer"><button id="analog-inspect-output">在素材库单独查看输出 1 ↗</button><p id="analog-inspect-status" role="status"></p></div><p>NovaCor 2.0 前面板有 12 路、12-bit D/A 监视输出，范围 ±10 V 峰值，最大 20 mA，以及 3 个模拟地接口。这些输出用于监视；手册不建议直接接外部控制或保护设备，精密硬件接口采用 GTAO。</p><p>本例在原有 NovaCor 3D 模型的真实接口锚点上，选输出 1 和模拟地 1 作接触示意。插孔配接标准、探针插入深度与安全接线条件未验证；不据此操作真实设备。没有运行 RTDS case，没有连接或控制设备；不模拟 12-bit 量化、输出负载或仪表内部算法。</p><p>硬件依据：RTDS Hardware Manual，NovaCor 2.0，修订 20250916，§2.5 与 §2.5.1（章节页 6、8–9；PDF 70、72–73）。只整理事实，不分发私有手册。FPAO 图片为用户所给元件截图的透明背景整理版；等效缩放不宣称当前 FPAO 配置字段或单位约定。</p></details>
+  <details class="analog-evidence"><summary>参数、依据与边界</summary><p>沿用原有模型的估计几何，不验证插孔规格、配接或插入深度。万用表为 Fluke 87V（2074974）原厂实拍对应的正面立体外观；未复现背面。电流档两孔未接。读数是理想正弦有效值，不是实测或仪表算法结果。</p><p>等效缩放 k = 5 / (220√2)，不对应已核实的软件参数栏。50 Hz 示例采用 200 倍慢放：屏幕 4 秒 = 仿真 20 ms，非硬件实时运行。</p><div class="analog-footer"><button id="analog-inspect-output">在素材库单独查看输出 1 ↗</button><p id="analog-inspect-status" role="status"></p></div><p>NovaCor 2.0 前面板有 12 路、12-bit D/A 监视输出，范围 ±10 V 峰值，最大 20 mA，以及 3 个模拟地接口。这些输出用于监视；手册不建议直接接外部控制或保护设备，精密硬件接口采用 GTAO。</p><p>本例在原有 NovaCor 3D 模型的真实接口锚点上，选输出 1 和模拟地 1 作接触示意。插孔配接标准、探针插入深度与安全接线条件未验证；不据此操作真实设备。没有运行 RTDS case，没有连接或控制设备；不模拟 12-bit 量化、输出负载或仪表内部算法。</p><p>硬件依据：RTDS Hardware Manual，NovaCor 2.0，修订 20250916，§2.5 与 §2.5.1（章节页 6、8–9；PDF 70、72–73）。只整理事实，不分发私有手册。FPAO 图片为用户所给元件截图的透明背景整理版；等效缩放不宣称当前 FPAO 配置字段或单位约定。</p></details>
  </section>
 
  <section id="rtds-power-lesson" hidden class="power-lesson" aria-labelledby="power-heading" data-playing="false" data-connected="false" data-energized="false">
