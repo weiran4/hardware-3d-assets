@@ -1,6 +1,6 @@
 import {acquirePhotoBenchAsset,instantiatePhotoDevice} from './rtds-photo-bench-assets.js';
 import * as THREE from 'three';
-import {createDS1054Z,ds1054zDatasheet} from './rtds-ds1054z-model.js';
+import {createDS1054Z,ds1054zDatasheet,ds1054zStraightPhoto} from './rtds-ds1054z-model.js';
 import {placeSiemensPlc,siemensReference} from './rtds-digital-input-plc.js';
 import {placePhoenixSupplyExterior,phoenixReferences} from './rtds-digital-input-devices.js';
 import {buildRh25Exterior,rh25Reference} from './rtds-light-rh25.js';
@@ -313,7 +313,7 @@ export async function createLightBenchScene(container,project){
  }if(kind==='generator'){
   link.href=generatorReference.photo;link.textContent='Agilent 81150A Option 002 同型号实物照片';link.target='_blank';link.rel='noopener noreferrer';refs.append(link);
   const guide=link.cloneNode();guide.href=generatorReference.document;guide.textContent=' · 厂家快速指南';refs.append(guide);continue;
- }link.href=kind==='scope'?ds1054zFrontPhoto:'https://knowledge.rtds.com/hc/en-us/articles/'+sources[kind][1];link.textContent=kind==='scope'?'Rigol DS1054Z 同型号正面实物照（Reichelt）':sources[kind][0]+' 官方资料 ';link.target='_blank';link.rel='noopener';refs.append(link);if(kind==='scope'){const alt=link.cloneNode();alt.href=ds1054zDatasheet;alt.textContent=' · Rigol 系列规格表';refs.append(alt);}}toolbar.append(refs);
+ }link.href=kind==='scope'?ds1054zFrontPhoto:'https://knowledge.rtds.com/hc/en-us/articles/'+sources[kind][1];link.textContent=kind==='scope'?'Rigol DS1054Z 同型号正面实物照（Reichelt）':sources[kind][0]+' 官方资料 ';link.target='_blank';link.rel='noopener';refs.append(link);if(kind==='scope'){const face=link.cloneNode();face.href=ds1054zStraightPhoto;face.textContent=' · 正面实拍对照';refs.append(face);const alt=link.cloneNode();alt.href=ds1054zDatasheet;alt.textContent=' · Rigol 系列规格表';refs.append(alt);}}toolbar.append(refs);
  if(photoSlots.some(slot=>photoAssets.errors[slot.kind])){const retry=document.createElement('button');retry.textContent='重试外观模型';retry.onclick=()=>{for(const kind of new Set(photoSlots.map(slot=>slot.kind))){if(!photoAssets.errors[kind])continue;leases.get(kind)?.release();leases.delete(kind);delete photoAssets.errors[kind];delete photoAssets.assets[kind];requestPhotoAsset(kind,true);}rebuild();};toolbar.append(retry);}
  const all=document.createElement('button');all.textContent='查看全部';all.onclick=()=>{focusedDevice=null;fit();};toolbar.append(all);
  for(const target of deviceTargets.values()){const button=document.createElement('button');button.textContent=target.caption??'放大 '+target.name;button.dataset.deviceFocus=target.id;button.setAttribute('aria-pressed',String(focusedDevice===target.id));button.onclick=()=>{focusedDevice=target.id;fit();};toolbar.append(button);}

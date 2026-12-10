@@ -3,6 +3,7 @@ import * as THREE from 'three';
 // Original geometry, based on exact-model DS1054Z photos (no photo texture).
 // Millimetre front coordinates: +X right, +Y up, +Z out of the panel.
 export const ds1054zPhoto='https://eleshop.eu/rigol-ds1054z.html';
+export const ds1054zStraightPhoto='https://www.distek.ro/client/uploads.images/1744288426%2B1-Rigol-DS1054Z-osciloscop.jpg.original.original.jpg';
 export const ds1054zRearPhoto='https://commons.wikimedia.org/wiki/File:Rigol_DS1054Z_Oscilloscope_Teardown_PCB_(15354543780).jpg';
 export const ds1054zDatasheet='https://www.rigol.com/dam/global/downloads/brochures/en/data-sheet/oscilloscopes/DS1000Z_DataSheet_EN.pdf';
 const S=.00078;
@@ -46,7 +47,7 @@ export function createDS1054Z(){
  }
  slab([[-144,73],[-154,63],[-154,-64],[-145,-73],[144,-73],[153,-63],[153,62],[143,73]],-17,-1,2.5,ivory,group,'chamfered-front-fascia');
  slab([[-144,70],[-151,61],[-151,-62],[-144,-70],[137,-70],[147,-60],[150,54],[141,69]],-2,2,1.2,pale,group,'main-face');
- slab([[11,-41],[24,-36],[150,-36],[150,-62],[140,-68],[39,-68],[23,-55]],.8,3.4,.45,inset,group,'offset-lower-bnc-bay');
+ slab([[-17,-50],[3,-36],[134,-35],[151,-29],[150,-62],[140,-68],[7,-68],[-9,-58]],.8,3.4,.45,inset,group,'offset-lower-bnc-bay');
 
  // Rear coordinates face the photograph, so +X is the viewer's right there.
  const rear=new THREE.Group();rear.name='ds1054z-photographed-rear';rear.rotation.y=Math.PI;
@@ -93,31 +94,51 @@ export function createDS1054Z(){
  chamfer(75,-54,7,2.4,.7,12,13,.25,black,rear,'lock-recess-opening');
 
  // Recessed left display, side softkey banks and lower power/USB pocket.
- chamfer(-55,13,170,109,4,1,5,1,inset,group,'screen-pocket');
- chamfer(-55,12,155,94,2,4,6,.4,black,group,'screen-bezel');
- chamfer(-55,12,148,86,1.5,5.9,6.45,.1,glass,group,'screen-glass');
- for(const side of [-1,1])for(let i=0;i<8;i++){
-  const x=side<0?-139:30,y=58-i*12.3,w=10,h=i===7?6.2:7;
-  slab([[x-w/2,y+h/2],[x-w/2,y-h/2],[x+w/4,y-h/2],[x+w/2,y],[x+w/4,y+h/2]],2.6,5.4,.75,i===0||i===7?lightblue:blue,group,`softkey-${side}-${i}`);
+ const fascia=material(0xcdcbc4),keyOutline=material(0x85877e),wellShade=material(0x9c998f);
+ chamfer(-52,12,169,105,4,1,5,1,inset,group,'screen-pocket');
+ chamfer(-52,12,158,91,2,4,6,.4,black,group,'screen-bezel');
+ chamfer(-52,12,153.5,84.5,1.5,5.9,6.45,.1,glass,group,'screen-glass');
+ function softkey(x,y,side,name,bright=false,h=7){
+  const points=[[-5,h/2],[-5,-h/2],[3,-h/2],[5,0],[3,h/2]].map(([a,b])=>[x+a*side,y+b]);
+  const outline=points.map(([a,b])=>[x+(a-x)*1.14,y+(b-y)*1.11]);
+  slab(outline,2.9,4.7,.35,keyOutline);
+  slab(points,3.8,5.9,.42,bright?lightblue:blue,group,name);
  }
- slab([[-142,-49],[-136,-44],[-48,-44],[-36,-62],[-141,-64]],1,3.4,.6,inset,group,'power-usb-recess');
- chamfer(-131,-55,13,8,1,2.5,5.6,.65,pale,group,'power');
- box(5,13,2.1,-118,-55,4.9,steel,group,'USB-A');
- box(3.3,10,1.1,-118,-55,6,black);
- box(1,7.9,.35,-117.4,-55,6.6,inset);
+ for(let i=0;i<7;i++)softkey(-143,55-i*12,1,i===0?'menu-softkey-left':`softkey-left-${i}`,i===0);
+ softkey(-143,-28,1,'softkey-scroll-up-left',true,6);
+ softkey(-143,-36,1,'softkey-scroll-down-left',true,6);
+ for(let i=0;i<8;i++)softkey(41,55-i*11.8,-1,`softkey-right-${i}`,i===0||i===7);
+ slab([[-143,-48],[-139,-45],[-42,-45],[-27,-64],[-141,-66]],1,3.4,.6,wellShade,group,'power-usb-recess');
+ slab([[-141,-50],[-137,-48],[-43,-48],[-32,-62],[-140,-63]],3.2,3.65,.22,fascia);
+ chamfer(-130,-57,14,9,1.5,2.5,5.6,.6,pale,group,'power');
+ box(5,13,2.1,-116,-56,4.9,steel,group,'USB-A');
+ box(3.3,10,1.1,-116,-56,6,black);
+ box(1,7.9,.35,-115.4,-56,6.6,inset);
 
- // Distinct DS1054Z control groups; buttons, colored channel rings and
- // six molded rotary knobs deliberately come from that photographed model.
- for(const [x,y,w,h] of [[83,39,57,24],[75,-3,38,53],[115,-3,32,53],[140,-3,18,58]])
-  chamfer(x,y,w,h,4,2.2,3.65,.45,inset);
- function key(x,y,w,h,m=pale,name){return chamfer(x,y,w,h,1.15,3,6,.55,m,group,name);}
- for(let i=0;i<4;i++)key(57+i*26,61,17,7,i>=2?lightblue:pale);
- for(let j=0;j<2;j++)for(let i=0;i<3;i++)key(72+i*15,42-j*9,10,5);
- key(132,45,10,6,keyGreen);key(132,34,10,6,keyGreen);
- for(let i=0;i<4;i++){key(55,14-i*9,10,6,channelColors[i]);key(55,14-i*9,7.7,4.3);}
- key(74,-4,9,5);key(87,-4,8.5,5);key(109,-4,9,5);
- for(const y of [14,-18,-26])key(139,y,10,5);
- const knobs=[[53,39,5.3],[77,14,6.8],[108,14,6.8],[142,1,5.5],[76,-23,10],[108,-23,10]];
+ // Independent face surrounds, with the real operator group silhouettes.
+ const panels=[
+  ['utility-panel',[[76,49],[123,49],[123,31],[120,29],[77,29]]],
+  ['vertical-panel',[[50,27],[67,27],[73,25],[87,25],[93,22],[93,-27],[89,-34],[64,-34],[55,-28],[55,-15],[50,-10]]],
+  ['horizontal-panel',[[99,27],[118,27],[125,23],[125,-28],[119,-34],[102,-34],[98,-29]]],
+  ['trigger-panel',[[129,27],[145,27],[149,22],[149,-27],[142,-36],[126,-36],[126,-12],[130,-4]]],
+  ['assist-panel',[[131,49],[145,49],[147,46],[147,31],[143,28],[130,28],[130,46]]]
+ ];
+ for(const [name,points] of panels){
+  slab(points,2.2,4.15,.48,keyOutline,group,name);
+  const mid=points.reduce(([a,b],[x,y])=>[a+x/points.length,b+y/points.length],[0,0]);
+  slab(points.map(([x,y])=>[mid[0]+(x-mid[0])*.94,mid[1]+(y-mid[1])*.94]),3.6,4.45,.24,fascia);
+ }
+ function key(x,y,w,h,m=pale,name){
+  chamfer(x,y,w+1.15,h+1.0,1.55,3.4,5,.35,keyOutline);
+  return chamfer(x,y,w,h,1.35,4.5,6.35,.45,m,group,name);
+ }
+ for(const [i,name] of ['clear','auto','run-stop','single'].entries())key(70+i*20.2,59,14.4,7.9,i>=2?lightblue:pale,`button-${name}`);
+ for(let j=0;j<2;j++)for(let i=0;i<3;i++)key(86+i*15.4,44-j*10,10.7,6.1);
+ key(139,44,11.4,6.8,keyGreen,'button-help');key(139,34,11.4,6.8,keyGreen,'button-print');
+ for(let i=0;i<4;i++){key(60,21-i*10.45,12.9,7.35,channelColors[i]);chamfer(60,21-i*10.45,9.6,5.1,1.05,6,6.9,.25,pale);}
+ key(76,-1,10.5,6.3);key(92,-1,10.5,6.3);key(113,-1,10.5,6.3);
+ for(const y of [14,-16,-27])key(138,y,10.5,6.3);
+ const knobs=[[65,39,5.3],[81,16,5.8],[115,16,5.8],[141,-1,5.5],[81,-22,9.0],[114,-22,9.0]];
  knobs.forEach(([x,y,r],i)=>{
   const knob=new THREE.Group();knob.name=`knob-${i+1}`;knob.position.copy(v(x,y,0));group.add(knob);
   cylinder(0,0,4.8,r*.88,r*.88,1.6,edge,knob);
@@ -129,10 +150,15 @@ export function createDS1054Z(){
   }
  });
 
+ // Channels occupy the whole offset lower bay, and the colored strips
+ // sit at the upper-left shoulder of four distinct shallow wells.
+ const channelX=[19,53,87,121];
  for(let i=0;i<4;i++){
-  const x=51+i*28, y=-54;
-  chamfer(x,y,22,21,3,3,5,.55,pale,group,`ch${i+1}-pocket`);
-  box(2.2,9,.75,x-9,y+4,5.4,channelColors[i]);
+  const x=channelX[i],y=-54;
+  const outline=[[-9,12],[10,12],[14,9],[14,-9],[10,-12],[-10,-12],[-13,-8],[-13,7]];
+  slab(outline.map(([a,b])=>[x+a,y+b]),3.1,4.55,.7,wellShade,group,`ch${i+1}-pocket`);
+  slab(outline.map(([a,b])=>[x+a*.9,y+b*.89]),4.1,5,.35,fascia);
+  const strip=box(2.6,8.5,.75,x-13,y+7,5.2,channelColors[i]);strip.rotation.z=.22;
   const p=new THREE.Group();p.name=`CH${i+1}`;p.position.copy(v(x,y,6));group.add(p);
   cylinder(0,0,.9,7,7,1.8,steel,p,'BNC-flange');
   const lathe=[[5.15,0],[5.15,1],[5.45,1.6],[5.45,6.8],[4.9,7.4],[3.72,7.4],[3.72,2.2]].map(([r,z])=>new THREE.Vector2(r*S,z*S));
@@ -143,7 +169,9 @@ export function createDS1054Z(){
   cylinder(0,0,3.25,.65,.65,.48,brass,p,'coax-center');
   for(const sign of [-1,1])box(1.4,1.5,2.4,sign*5.3,.8,4.8,steel,p);
  }
- const screen={left:-124*S,right:14*S,bottom:-28*S,top:51*S,z:6.85*S};
+ chamfer(145,-54,5.4,17,1.15,2.9,4.6,.42,wellShade,group,'right-probe-comp-recess');
+ for(const y of [-51,-57])box(1.45,4.75,1.1,145,y,5.2,silver);
+ const screen={left:-128*S,right:24*S,bottom:-29*S,top:53*S,z:6.85*S};
  const text=typeof document==='undefined'?null:document.createElement('canvas');
  if(text){
   text.width=1024;text.height=512;
@@ -155,17 +183,16 @@ export function createDS1054Z(){
    label('RIGOL',-117.6,64,'bold 5.6px sans-serif','#171a1b');
    label('DS1054Z',-92,64,'bold 4.9px sans-serif','#23272b');
    label('DIGITAL OSCILLOSCOPE',-67,64,'3px sans-serif','#4d5559');
-   for(let i=0;i<4;i++)label('CH'+(i+1),45+i*28,-43,'bold 3.4px sans-serif','#41494c');
-   label('VERTICAL',53,25,'bold 3.2px sans-serif','#465151');
-   label('HORIZONTAL',94,25,'bold 3.1px sans-serif','#465151');
+   for(let i=0;i<4;i++)label('CH'+(i+1),channelX[i]-13,-42,'bold 3.4px sans-serif','#41494c');
+   label('VERTICAL',68,28,'bold 3.2px sans-serif','#465151');
+   label('HORIZONTAL',101,25,'bold 3.1px sans-serif','#465151');
    label('TRIGGER',131,25,'bold 3.0px sans-serif','#465151');
    label('MENU',-144,57,'bold 2.75px sans-serif','#314657');
-   label('AUTO',78,60,'2.7px sans-serif','#444');
-   label('RUN/STOP',99,60,'2.4px sans-serif','#444');
+   for(const [i,name] of ['CLEAR','AUTO','RUN/STOP','SINGLE'].entries())label(name,65.8+i*20.2,58.5,'2.3px sans-serif','#444');
    const t=new THREE.CanvasTexture(text);t.colorSpace=THREE.SRGBColorSpace;owned.push(t);
    const m=new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3});owned.push(m);
    const panel=add(new THREE.PlaneGeometry(316*S,158*S),m,group,'vector-dial-legends');panel.position.z=6.21*S;
   }
  }
- return {group,owned,screen,signal:v(51,-54,13.8),shield:v(46,-54,13.3)};
+ return {group,owned,screen,signal:v(channelX[0],-54,13.8),shield:v(channelX[0]-5,-54,13.3)};
 }

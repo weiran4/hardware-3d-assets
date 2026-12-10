@@ -33,3 +33,23 @@ test('DS1054Z rear is a photographed exterior separate from the four front chann
  assert.ok(signal.z>0&&shield.z>0);
  owned.forEach(object=>object.dispose());
 });
+
+test('Photographed DS1054Z face has asymmetric framing and four separated channel wells',()=>{
+ const {group,screen,signal,shield,owned}=scene.createDS1054Z();
+ const get=name=>group.getObjectByName(name);
+ const mm=x=>x/.00078;
+ for(const name of ['menu-softkey-left','softkey-scroll-up-left','softkey-scroll-down-left',
+  'button-clear','button-auto','button-run-stop','button-single','button-help','button-print',
+  'vertical-panel','horizontal-panel','trigger-panel','right-probe-comp-recess'])assert.ok(get(name),name);
+ for(const [i,x] of [19,53,87,121].entries()){
+  const port=get('CH'+(i+1)),well=get('ch'+(i+1)+'-pocket');
+  assert.ok(Math.abs(mm(port.position.x)-x)<.8);
+  const bounds=new Box3().setFromObject(well).getSize(new Vector3());
+  assert.ok(mm(bounds.x)>26&&mm(bounds.y)>22);
+ }
+ assert.ok(Math.abs(signal.x-get('CH1').position.x)<.0001);
+ assert.ok(Math.abs(shield.x-signal.x)<.0041);
+ assert.ok(mm(screen.right)>22&&mm(screen.left)<-126);
+ assert.ok(new Box3().setFromObject(get('button-help')).min.y>new Box3().setFromObject(get('button-print')).max.y);
+ owned.forEach(object=>object.dispose());
+});
