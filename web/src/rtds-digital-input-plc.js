@@ -3,6 +3,7 @@ import * as THREE from 'three';
 export const siemensReference=Object.freeze({
  model:'SIMATIC S7-1200 CPU 1212C DC/DC/DC',sku:'6ES7212-1AE40-0XB0',dimensionsMm:[90,100,75],
  photo:'https://www.plcdepartment.com/products/6es7212-1ae40-0xb0',
+ frontPhoto:'https://i.ebayimg.com/images/g/TL4AAOSwFP1jKX-P/s-l1200.jpg',
  rearPhoto:'https://i.ebayimg.com/images/g/2zoAAOSw8RNlzp3y/s-l1600.webp',
  rearSpecimen:'https://www.ebay.com/itm/285794049247',
  document:'https://cache.industry.siemens.com/dl/files/752/109955752/att_1268341/v1/SIMATIC_S7-1200_CPU_6ES7212-1AE40-0XB0_DI_FA_EPD00042.01.pdf#page=1'
@@ -19,32 +20,40 @@ export function placeSiemensPlc(plc,{box,mesh,material,mark}){
  const geo=new THREE.ExtrudeGeometry(shape,{depth:.088,bevelEnabled:true,bevelThickness:.001,bevelSize:.001,bevelSegments:2});
  geo.rotateY(Math.PI/2);geo.translate(-.044,0,0);
  mesh(geo,body,plc).name='plc-beveled-shell';
- function cover(name,x,w,y,h){
-  const shp=new THREE.Shape([[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]].map(v=>new THREE.Vector2(...v)));
-  const obj=mesh(new THREE.ExtrudeGeometry(shp,{depth:.0009,bevelEnabled:true,bevelThickness:.00065,bevelSize:.0007,bevelSegments:2}),door,plc);
-  obj.position.set(x,y,.0373);obj.name=name;
-  return obj;
+ // Closed-front proportions measured from the same-order-code specimen.
+ // Recesses, distinct doors and the rounded lips are geometry, not a photo decal.
+ function panel(name,points){
+  const shape=new THREE.Shape(points.map(v=>new THREE.Vector2(...v)));
+  const g=new THREE.ExtrudeGeometry(shape,{depth:.0015,bevelEnabled:true,bevelThickness:.0004,bevelSize:.00035,bevelSegments:2});
+  const obj=mesh(g,door,plc);obj.position.z=.03705;obj.name=name;return obj;
  }
- cover('plc-top-door',0,.086,.026,.025);
- cover('plc-access-door',-.007,.036,-.003,.027);
- cover('plc-right-io-cover',.027,.030,-.003,.027);
- cover('plc-left-status-cover',-.035,.016,-.003,.027);
- cover('plc-bottom-door',0,.086,-.0295,.0225);
- for(const y of [.012,-.018])for(const [x,w] of [[-.035,.014],[-.007,.034],[.027,.028]])box([w,.0012,.001],[x,y,.0394],rim,plc);
- for(const x of [-.043,.043])for(const y of [.015,-.021])box([.0008,.006,.0012],[x,y,.0385],deep,plc);
- box([.018,.0051,.001],[-.031,.031,.0393],turquoise,plc).name='siemens-turquoise-badge';
- mark('SIEMENS',[-.031,.031,.0401],[.017,.0046],plc,'center','#ffffff');
- for(const [label,x,y,w] of [['SIMATIC',.030,.029,.024],['S7-1200',.030,.024,.024],['CPU 1212C',.040,-.006,.026],['DC/DC/DC',.040,-.011,.025],['DI a',.017,.002,.010],['DQ a',.017,-.013,.010]]){
-  mark(label,[x,y,.0397],[w,.0031],plc,'right','#d4dfe0');
+ function face(name,minX,maxX,minY,maxY){
+  return panel(name,[[minX,minY],[maxX,minY],[maxX,maxY],[minX,maxY]]);
+ }
+ panel('plc-top-door',[[-.043,.014],[.043,.014],[.043,.0487],[.038,.0487],[.026,.0467],[.021,.0442],[-.036,.0442],[-.038,.046],[-.043,.046]]);
+ panel('plc-bottom-door',[[-.043,-.0491],[-.038,-.0491],[-.032,-.0483],[-.023,-.046],[-.019,-.0450],[.043,-.0450],[.043,-.0175],[-.043,-.0175]]);
+ const bays=[['plc-left-status-cover',-.043,-.029],['plc-access-door',-.0283,.0094],['plc-right-io-cover',.0100,.043]];
+ for(const [name,l,r] of bays){
+  face(name,l,r,-.0169,.0138);
+  for(const y of [.0115,-.0147]){
+   const roll=mesh(new THREE.CylinderGeometry(.0026,.0026,r-l-.0008,24,1,false,0,Math.PI*2),door,plc);
+   roll.rotation.z=Math.PI/2;roll.position.set((l+r)/2,y,.03755);roll.name='plc-molded-hinge-roll';
+  }
+ }
+ for(const x of [-.043,.043])for(const y of [.016,-.019])box([.0007,.006,.0008],[x,y,.039],deep,plc).name='plc-cover-release-notch';
+ box([.0172,.0048,.00065],[-.0301,.0384,.0392],turquoise,plc).name='siemens-turquoise-badge';
+ mark('SIEMENS',[-.0301,.0384,.0399],[.016,.0041],plc,'center','#ffffff');
+ for(const [label,x,y,w] of [['SIMATIC',.037,.0333,.021],['S7-1200',.037,.0296,.021],['CPU 1212C',.038,-.0003,.022],['DC/DC/DC',.038,-.0037,.021],['DI a',.024,.0043,.008],['DQ a',.024,-.0085,.008]]){
+  mark(label,[x,y,.0396],[w,.0029],plc,'right','#d4dfe0');
  }
  const statusBank=(name,x,y,count)=>{
   const bank=new THREE.Group();bank.name=name;plc.add(bank);
-  for(let i=0;i<count;i++) box([.00225,.0017,.0008],[x+i*.00335,y,.0396],darkWindow,bank);
+  for(let i=0;i<count;i++) box([.00175,.00165,.0005],[x+i*.00305,y,.0401],darkWindow,bank);
  };
- statusBank('plc-cpu-status',-.040,.0082,3);
- statusBank('plc-input-status',.015,.0082,8);
- statusBank('plc-output-status',.015,-.0155,6);
- statusBank('plc-unassigned-window-pair',.0351,-.0155,2);
+ statusBank('plc-cpu-status',-.0381,.0112,3);
+ statusBank('plc-input-status',.0175,.0112,8);
+ statusBank('plc-output-status',.0175,-.0148,6);
+ statusBank('plc-unassigned-window-pair',.0358,-.0148,2);
  // Characteristic top tunnel with flanking capsule vents. Terminals are
  // represented as a physical row only: no numbered pins or attachment anchors.
  box([.081,.0007,.020],[0,.0421,.008],deep,plc).name='plc-recessed-top-bay';

@@ -177,3 +177,21 @@ test('CPU 1212C rear matches the reference DIN recess and two latches without wi
   for(const anchor of Object.values(a.anchors))for(let n=anchor;n;n=n.parent)assert.notEqual(n,rear);
  }finally{a.dispose();}
 });
+
+test('CPU 1212C closed front has opposing shoulders, inset rolls and wide center door from the exact photograph',()=>{
+ const a=assembly(),p=a.devices.source;
+ try{
+  const top=p.getObjectByName('plc-top-door'),bottom=p.getObjectByName('plc-bottom-door');
+  assert.ok(top.geometry.parameters.shapes.getPoints().some(v=>v.x<-.030&&v.y>.045));
+  assert.ok(top.geometry.parameters.shapes.getPoints().some(v=>v.x>.034&&v.y>.048));
+  assert.ok(bottom.geometry.parameters.shapes.getPoints().some(v=>v.x<-.030&&v.y<-.048));
+  assert.ok(bottom.geometry.parameters.shapes.getPoints().some(v=>v.x>.030&&v.y>-.048));
+  const rolls=p.children.filter(n=>n.name==='plc-molded-hinge-roll');
+  assert.equal(rolls.length,6);
+  assert.ok(rolls.some(n=>n.position.y>.011)&&rolls.some(n=>n.position.y<-.013));
+  const cpu=p.getObjectByName('plc-cpu-status').children;
+  const di=p.getObjectByName('plc-input-status').children;
+  assert.ok(cpu[0].position.x<-.035&&di[0].position.x>.014&&di[7].position.x>.037);
+  assert.equal(p.getObjectByName('plc-unassigned-window-pair').children.length,2);
+ }finally{a.dispose();}
+});
