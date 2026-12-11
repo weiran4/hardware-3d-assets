@@ -7,7 +7,14 @@ export const phoenixReferences=Object.freeze({
 
 function phoenixProfile(mesh,name,points,depth,z,m,parent,bevel=.00035,holes=[]){
   const s=new THREE.Shape(points.map(([x,y])=>new THREE.Vector2(x,y)));
-  for(const [x,y,r] of holes){const hole=new THREE.Path();hole.absarc(x,y,r,0,2*Math.PI,true);s.holes.push(hole);}
+  for(const opening of holes){
+    const hole=new THREE.Path();
+    if(Array.isArray(opening[0])){
+      const [[x,y],...rest]=opening;
+      hole.moveTo(x,y);for(const [u,v] of rest)hole.lineTo(u,v);hole.closePath();
+    }else{const [x,y,r]=opening;hole.absarc(x,y,r,0,2*Math.PI,true);}
+    s.holes.push(hole);
+  }
   const g=new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:bevel>0,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2,curveSegments:12,steps:1});
   const obj=mesh(g,m,parent);obj.name=name;obj.position.z=z;return obj;
  }
@@ -20,7 +27,7 @@ export function placePhoenixDevices(relay,supply,{box,node,mesh,material,cylinde
  relay.userData={...phoenixReferences.relay,origin:'original-photo-grounded',mechanicalAccuracy:'visual reference only'};
  // Side-display orientation allows the characteristic deep but only 6.2 mm
  // wide housing to be recognized; this is not a mounting-orientation diagram.
- profile('relay-stepped-shell',[
+ const relaySilhouette=[
   [-.045,-.021],[-.045,-.035],[-.044,-.039],[-.023,-.040],[-.019,-.037],
   [.019,-.037],[.023,-.040],[.038,-.041],[.041,-.038],[.041,-.027],
   [.045,-.024],[.045,-.016],[.041,-.013],[.038,-.013],[.041,-.010],
@@ -29,7 +36,25 @@ export function placePhoenixDevices(relay,supply,{box,node,mesh,material,cylinde
   [-.031,.040],[-.031,.025],[-.029,.022],[-.035,.022],[-.037,.019],[-.037,.009],
   [-.034,.004],[-.040,.004],[-.042,.001],[-.042,-.010],[-.039,-.016],
   [-.044,-.016]
- ],.0051,-.00255,caseGrey,relay,.00055);
+ ];
+ // The published broad-side photo shows the shoulder reliefs inset into the
+ // same moulding, with an exposed clamp lip. They are appearance only.
+ const pockets=[
+  [-.026,.010,-1],[-.031,-.007,-1],[-.035,-.025,-1],
+  [.029,.003,1],[.032,-.016,1]
+ ];
+ const outlines=pockets.map(([x,y,side])=>{
+  const vertices=[[-.0048,-.0016],[.0049,-.0016],[.0049,.0010],[.0033,.0022],[-.0048,.0022]];
+  return vertices.map(([u,v])=>[x+u,y+v+u*side*.20]);
+ });
+ profile('relay-stepped-shell',relaySilhouette,.00355,-.00255,caseGrey,relay,.00035);
+ profile('relay-pocket-fascia',relaySilhouette,.0015,.00135,caseGrey,relay,.00020,outlines);
+ for(const [index,points] of outlines.entries()){
+  const [x,y,side]=pockets[index];
+  profile('relay-pocket-recess-floor',points,.00006,.00142,bore,relay,0);
+  const lip=box([.0052,.001,.0005],[x-side*.0011,y+.00075,.00215],clip,relay);
+  lip.name='relay-pocket-clamp-lip';lip.rotation.z=side*.20;
+ }
  profile('plug-in-relay-insert',[[-.020,.039],[.014,.039],[.014,.024],[-.020,.024]],.0056,-.00225,cover,relay);
  box([.034,.00055,.0007],[-.003,.0236,.00317],seam,relay);
  profile('orange-release-latch',[[-.033,.038],[-.033,.044],[-.030,.048],[-.028,.048],[-.026,.044],[-.024,.044],[-.022,.046],[-.022,.043],[-.019,.046],[-.016,.050],[-.014,.050],[-.014,.048],[-.016,.044],[-.016,.039]],.0055,-.00275,orange,relay,.00048);
@@ -48,7 +73,7 @@ export function placePhoenixDevices(relay,supply,{box,node,mesh,material,cylinde
   const approach=node([-sign*.0027,-.0032,.003],terrace);approach.rotation.z=sign*.35;
   const slot=box([.004,.0014,.00022],[0,0,0],bore,approach);slot.name='edge-wire-entry';
   box([.0024,.00043,.00024],[0,0,.00005],clip,approach);
-  mark(l,[x-sign*.0035,y-.006,.00317],[.0085,.0027],relay,sign<0?'left':'right');
+  mark(l,[x-sign*.0035,y-(key==='terminal-12-NC'?.003:.006),.00317],[.0085,.0027],relay,sign<0?'left':'right');
   return port;
  };
  const com=rTerm('terminal-11-COM','COM',-.033,.021,-1,'11 COM');

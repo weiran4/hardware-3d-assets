@@ -195,3 +195,20 @@ test('CPU 1212C closed front has opposing shoulders, inset rolls and wide center
   assert.equal(p.getObjectByName('plc-unassigned-window-pair').children.length,2);
  }finally{a.dispose();}
 });
+
+test('2966265 broad face has five recessed shoulder pockets separate from the lesson anchors',()=>{
+ const a=assembly(),relay=a.devices.relay;
+ try{
+  const fascia=relay.getObjectByName('relay-pocket-fascia');
+  assert.ok(fascia);
+  assert.equal(fascia.geometry.parameters.shapes.holes.length,5);
+  const inserts=relay.children.filter(x=>x.name==='relay-pocket-recess-floor');
+  assert.equal(inserts.length,5);
+  const back=relay.getObjectByName('relay-stepped-shell');
+  const backTop=back.position.z+back.geometry.parameters.options.depth;
+  const faceTop=fascia.position.z+fascia.geometry.parameters.options.depth;
+  for(const recess of inserts) assert.ok(backTop<recess.position.z&&recess.position.z<faceTop);
+  assert.deepEqual(a.anchors.out.position.toArray(),relay.getObjectByName('terminal-14-NO').position.toArray());
+  assert.deepEqual(a.anchors.common.position.toArray(),relay.getObjectByName('terminal-11-COM').position.toArray());
+ }finally{a.dispose();}
+});
