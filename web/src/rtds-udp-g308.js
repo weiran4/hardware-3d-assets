@@ -16,13 +16,30 @@ export function createG308Exterior(){
  const keep=x=>(owned.add(x),x),unit=.001;
  const mat=(color,metalness=0,roughness=.58)=>keep(new THREE.MeshStandardMaterial({color,metalness,roughness}));
  const charcoal=mat(0x303132),bezel=mat(0x424344),black=mat(0x12191a),plate=mat(0x9ba6ad,.26),rib=mat(0xaab8c1,.18),rail=mat(0xaebbc5,.30),
-  teal=mat(0x179899),jackFrame=mat(0x916126,.28),jackDark=mat(0x18211d),contact=mat(0xc2ab63,.32),green=mat(0x228e63),greenInset=mat(0x124835),blue=mat(0x126abc),pale=mat(0xd5e8ec),off=mat(0x687069);
+  teal=mat(0x179899),jackFrame=mat(0x916126,.28),jackWall=mat(0x282724,.10),jackDark=mat(0x18211d),contact=mat(0xc2ab63,.32),green=mat(0x228e63),greenInset=mat(0x124835),blue=mat(0x126abc),pale=mat(0xd5e8ec),off=mat(0x687069);
  function mesh(geometry,material,x,y,z,name){
   const o=new THREE.Mesh(keep(geometry),material);o.position.set(x*unit,y*unit,z*unit);o.name=name;group.add(o);return o;
  }
  function box(name,x,y,z,w,h,d,m,r=0){
   const ds=[w*unit,h*unit,d*unit];
   return mesh(r?new RoundedBoxGeometry(...ds,2,r*unit):new THREE.BoxGeometry(...ds),m,x,y,z,name);
+ }
+ function outline(points,Path=THREE.Shape){
+  const form=new Path();
+  points.forEach(([x,y],i)=>i?form.lineTo(x*unit,y*unit):form.moveTo(x*unit,y*unit));
+  form.closePath();return form;
+ }
+ const rect=(l,b,r,t)=>[[l,b],[r,b],[r,t],[l,t]];
+ function plateAround(name,x,y,w,h,z,depth,material){
+  const shape=outline(rect(x-w/2,y-h/2,x+w/2,y+h/2));
+  const [l,b,r,t]=[Math.max(x-w/2,-18.1),Math.max(y-h/2,-56.95),Math.min(x+w/2,18.1),Math.min(y+h/2,4.95)];
+  // At the edge of the paint stripe this is an open notch rather than a closed cutout.
+  if(r>=x+w/2){
+   const left=x-w/2,right=x+w/2,bottom=y-h/2,top=y+h/2;
+   return mesh(new THREE.ExtrudeGeometry(outline([[left,bottom],[right,bottom],[right,b],[l,b],[l,t],[right,t],[right,top],[left,top]]),{depth:depth*unit,bevelEnabled:false}),material,0,0,z,name);
+  }
+  shape.holes.push(outline(rect(l,b,r,t),THREE.Path));
+  return mesh(new THREE.ExtrudeGeometry(shape,{depth:depth*unit,bevelEnabled:false}),material,0,0,z,name);
  }
  function disk(name,x,y,z,r,d,m,axis='z'){
   const o=mesh(new THREE.CylinderGeometry(r*unit,r*unit,d*unit,16),m,x,y,z,name);
@@ -38,9 +55,9 @@ export function createG308Exterior(){
   if(side)o.rotation.y=Math.PI/2;
  }
  box('enclosure',0,0,-3,51.8,135,94,charcoal,.65);
- box('front-rim',0,0,49.5,53,134,5.8,bezel,1);
- box('inset-face',0,0,52.46,46.1,124,.9,black,.32);
- box('turquoise-front-stripe',11,-15,53.00,18.0,92,.29,teal);
+ plateAround('front-rim',0,0,53,134,46.6,5.8,bezel);
+ plateAround('inset-face',0,0,46.1,124,52.01,.9,black);
+ plateAround('turquoise-front-stripe',11,-15,18,92,52.855,.29,teal);
  box('manufacturer-lozenge',11,53.5,53.1,17,10,.42,teal,1.3);
  stamp('manufacturer-mark','MOXA',11,53.4,53.39,15,7);
  stamp('model-mark','EDS-G308',10,-58.1,53.4,19,4.8);
@@ -48,15 +65,20 @@ export function createG308Exterior(){
   const y=48-i*6.7;disk('inactive-status-lens',-14.9,y,53.01,1.55,.62,off);
   stamp('status-mark',name,-6.6,y,53.45,12.2,4.7);
  }
- // Warm metal outer cage and two columns of keyed, recessed sockets.
- box('socket-bank-backing',0,-26.0,53.45,36.1,62.6,.8,jackFrame,.9);
- for(let row=0;row<4;row++)for(let col=0;col<2;col++){
-  const x=col?8.63:-8.63,y=-3.15-row*15.24,id=8-2*row-(col?0:1),sign=col?1:-1;
-  box('rj45-cavity-'+id,x,y,54.02,15.58,13.26,.42,black,.38);
-  box('rj45-inner-'+id,x+sign*.55,y+.05,54.20,12.65,11.01,.32,jackDark);
-  box('rj45-keyed-void-'+id,x+sign*5.30,y,54.32,4.09,5.3,.39,black);
-  for(let j=0;j<8;j++)box('contact-visual',x-sign*5.0,y-4.06+j*1.16,54.70,2.0,.36,1.08,contact,.12);
-  box('inactive-port-lens',x+sign*6.0,y-4.64,54.47,1.51,1.05,.65,off,.15);
+ // A single metal cage with eight apertures, not squares painted on a solid face.
+ const bank=outline(rect(-18.1,-56.95,18.1,4.95));
+ const sockets=Array.from({length:8},(_,i)=>{
+  const id=i+1,sign=id%2?-1:1,row=Math.floor((8-id)/2),x=sign*8.55,y=-3.15-row*15.24;
+  const coords=[[-6.45,-6.4],[6.15,-6.4],[6.15,-2.65],[7.95,-2.65],[7.95,2.65],[6.15,2.65],[6.15,6.4],[-6.45,6.4]];
+  bank.holes.push(outline(coords.map(([u,v])=>[x+sign*u,y+v]),THREE.Path));
+  return {x,y,id,sign};
+ });
+ mesh(new THREE.ExtrudeGeometry(bank,{depth:4.7*unit,bevelEnabled:false}),[jackFrame,jackWall],0,0,49.8,'socket-bank-backing');
+ for(const {x,y,id,sign} of sockets){
+  box('rj45-cavity-'+id,x,y,49.2,15.45,13.35,1.5,black,.18);
+  box('rj45-inner-'+id,x-sign*.18,y,50.05,12.6,12.15,.34,jackDark);
+  for(let j=0;j<8;j++)box('contact-visual',x+sign*4.7,y-4.1+j*1.16,51.95,2.0,.32,2.55,contact,.09).rotation.y=sign*.27;
+  box('inactive-port-lens',x-sign*4.85,y-5.00,51.64,1.27,1.05,.71,off,.12);
   stamp('port-mark',String(id),sign*20.6,y,53.54,3.4,4.35);
  }
  // Ribbed aluminum flanks and distinct pale label area. Do not duplicate serial/approval marks.
