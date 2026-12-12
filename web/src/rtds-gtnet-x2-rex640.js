@@ -31,10 +31,30 @@ export function buildRex640Exterior(own=x=>x){
  }
  for(const x of [-.124,.124])box([.004,.205,.177],[x,0,-.003],steel,'return edge');
  for(const x of [-.075,-.020,.041,.095]){
-  box([.032,.0017,.124],[x,.108,-.005],fastener,'pressed top stiffener');
-  box([.026,.0009,.112],[x,.1091,-.005],shell);
+  box([.034,.0014,.124],[x,.108,-.005],shell,'pressed top stiffener');
+  box([.027,.0008,.113],[x,.1089,-.005],steel);
  }
  for(const y of [-.083,-.020,.075]){const b=circle(.0012,.0007,[-.126,y,.038],fastener,'side fastener');b.rotation.y=Math.PI/2;}
+ // The left cover sits between folded retaining rails. The visible rear edge
+ // is a return flange on the cover, not a model of the unphotographed rear.
+ box([.0019,.194,.155],[-.1248,0,-.003],shell,'left side inset cover');
+ for(const z of [-.081,.075]){
+  box([.0025,.196,.0035],[-.1264,0,z],seam,'side return seam');
+  box([.0033,.196,.0016],[-.1272,0,z-.0026],steel,'folded side return');
+ }
+ for(const y of [-.101,.102]){
+  box([.0043,.0029,.162],[-.1272,y,-.005],steel,'left horizontal hem');
+  box([.0011,.0013,.149],[-.1295,y*.978,-.005],seam,'thin side seam shadow');
+ }
+ // One mold reused for the four photographed light connector banks. Its
+ // ten openings have physical walls; all details are non-wirable.
+ function rectangle(x,y,w,h,Type){
+  const p=new Type();p.moveTo(x-w/2,y-h/2);p.lineTo(x+w/2,y-h/2);p.lineTo(x+w/2,y+h/2);p.lineTo(x-w/2,y+h/2);p.closePath();return p;
+ }
+ const terminalCenters=Array.from({length:10},(_,j)=>.0225-.005*j);
+ const terminalBank=rectangle(0,0,.034,.056,THREE.Shape);
+ for(const yy of terminalCenters)terminalBank.holes.push(rectangle(.001,yy,.026,.0035,THREE.Path));
+ const terminalMold=own(new THREE.ExtrudeGeometry(terminalBank,{depth:.005,bevelEnabled:false}));
  const widths=[.026,.028,.028,.028,.053,.052,.026];
  let left=-.122;
  for(const [i,w] of widths.entries()){
@@ -63,12 +83,12 @@ export function buildRex640Exterior(own=x=>x){
     for(let j=0;j<19;j++)box([.0023,.0012,.0009],[x+.0004,y+.036-j*.004,.0962],pin);
     for(const d of [-.041,.041])screw(x,y+d,.0944);
    }else{
-    box([.034,.056,.006],[x,y,.093],bone,'pale-block-'+letter+'-'+row);
-    for(let j=0;j<10;j++){
-     const yy=y+.0225-.005*j;
-     box([.025,.0035,.0022],[x+.001,yy,.0967],graphite,'horizontal socket');
-     box([.004,.002,.001],[x-.011,yy,.0975],orange);
-     box([.010,.001,.0011],[x+.005,yy,.0976],pin);
+    mesh(terminalMold,[x,y,.089],bone,'pale-block-'+letter+'-'+row,relay);
+    for(const dy of terminalCenters){
+     const yy=y+dy;
+     box([.0258,.0034,.0007],[x+.001,yy,.090],recess,'pale terminal well');
+     box([.0036,.0022,.0012],[x-.009,yy,.0921],orange,'recessed orange latch');
+     box([.0084,.00145,.00085],[x+.0072,yy,.0917],pin,'recessed metal contact');
     }
     for(const d of [-.033,.033])screw(x,y+d,.0891);
    }

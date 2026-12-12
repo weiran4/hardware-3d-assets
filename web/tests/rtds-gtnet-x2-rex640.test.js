@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {Box3,Vector3} from 'three';
+import {Box3,Raycaster,Vector3} from 'three';
 import {buildRex640Exterior,rex640Evidence} from '../src/rtds-gtnet-x2-rex640.js';
 
 test('REX640 seven-slot photo specimen separates relay and LHMI, with non-wirable geometry',()=>{
@@ -15,4 +15,24 @@ test('REX640 seven-slot photo specimen separates relay and LHMI, with non-wirabl
  const hmi=new Box3().setFromObject(group.getObjectByName('separate-lhmi'));
  assert.ok(chassis.max.x<hmi.min.x);
  assert.ok(hmi.getSize(new Vector3()).y<chassis.getSize(new Vector3()).y);
+});
+
+
+test('photo-matched REX640 light terminal blocks have four banks of recessed open wells',()=>{
+ const root=buildRex640Exterior();root.updateMatrixWorld(true);
+ for(const letter of ['E','F'])for(const row of [1,2]){
+  const carrier=root.getObjectByName('pale-block-'+letter+'-'+row);
+  assert.ok(carrier?.geometry?.parameters?.shapes?.holes,'molded face has individual holes');
+  const holes=carrier.geometry.parameters.shapes.holes;
+  assert.equal(holes.length,10);
+  const front=new Box3().setFromObject(carrier).max.z;
+  for(const hole of holes){
+   const pts=hole.getPoints(), mid=new Box3().setFromPoints(pts.map(p=>new Vector3(p.x,p.y,0))).getCenter(new Vector3());
+   const aim=carrier.localToWorld(mid);aim.z=front+.02;
+   const ray=new Raycaster(aim,new Vector3(0,0,-1));
+   const hit=ray.intersectObject(root,true)[0];
+   assert.equal(hit?.object.name,'pale terminal well');
+   assert.ok(front-hit.point.z>.002);
+  }
+ }
 });
