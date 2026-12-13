@@ -3,6 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {publishedModels} from './rtds-models.js';
 import {createAps1000Exterior} from './rtds-aurora-aps1000.js';
+import {createAuroraFunctionSymbol} from './rtds-aurora-function-symbol.js';
 
 // The APS exterior is a separate object, never a teaching wire endpoint.
 const colors={fiber:0x9a6330,gt:0x9a6330,'gt-fiber':0x9a6330,'st-timing-fiber':0xc18b34,'st-ethernet-fiber':0x2478ac,coax:0x60717f,ethernet:0x2478ac};
@@ -13,9 +14,7 @@ export async function createAuroraScene(container,project){
  const owned=new Set();let compact=container.clientWidth<600,anchors={},cables=[],state=null,phase=null,layout=0,signature='',active=true,closeup=false,disposed=false,frame=0,frames=0;
  container.append(renderer.domElement);const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=false;controls.enablePan=false;controls.minDistance=.3;controls.maxDistance=12;controls.addEventListener('change',invalidate);
  function own(x){owned.add(x);return x;}
- function box(parent,size,pos,color){const m=new THREE.Mesh(own(new THREE.BoxGeometry(...size)),own(new THREE.MeshStandardMaterial({color,roughness:.62})));m.position.fromArray(pos);parent.add(m);return m;}
  function label(text,pos,width=.24,parent=group){const canvas=document.createElement('canvas');canvas.width=768;canvas.height=96;const c=canvas.getContext('2d');c.fillStyle='#ffffff';c.fillRect(0,0,768,96);c.fillStyle='#193a4c';c.font='bold 56px sans-serif';c.textAlign='center';c.fillText(text,384,61);const texture=own(new THREE.CanvasTexture(canvas));texture.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(own(new THREE.SpriteMaterial({map:texture,depthTest:false})));sprite.scale.set(width,width/8,1);sprite.position.fromArray(pos);sprite.renderOrder=20;parent.add(sprite);return sprite;}
- function port(parent,key,pos,color){anchors[key]=box(parent,[.012,.009,.008],pos,color);}
  function clearWires(){for(const c of cables){c.mesh.geometry.dispose();c.mesh.material.dispose();c.dot.geometry.dispose();c.dot.material.dispose();}cables=[];wireGroup.clear();signature='';}
  function clearLayout(){clearWires();group.clear();for(const r of owned)r.dispose();owned.clear();anchors={};}
  function find(root,suffix){let result;root.traverse(n=>{if(n.userData.sid?.endsWith('.'+suffix))result=n;});if(!result)throw Error('Confirmed NovaCor anchor unavailable: '+suffix);return result;}
@@ -31,14 +30,11 @@ export async function createAuroraScene(container,project){
   const ring=new THREE.BoxHelper(anchors['N.'+key],0xff7d00);ring.material.depthTest=false;ring.renderOrder=30;group.add(ring);owned.add(ring.geometry);owned.add(ring.material);
  }
  label('NovaCor 2.0 · 21–24',[compact?0:.48,compact?.57:.38,.06],.38);
- const amp=new THREE.Group();amp.position.set(compact?0:-.40,compact?.0:.16,0);group.add(amp);
- // Flat symbol, not a manufacturer's front panel. Keep the simulated link
- // anchored here and never to the visibly separate physical exterior.
- box(amp,[.29,.060,.007],[0,0,.074],0xe0eaef);
- box(amp,[.29,.003,.009],[0,-.031,.075],0x6a899a);
- port(amp,'AMP.aurora',[-.103,0,.085],0xeab84b);
- label('AURORA · SCHEMATIC',[.025,.006,.084],.225,amp);
- label('NO POWER CIRCUIT',[0,-.071,.08],.245,amp);
+ const {group:amp,endpoint}=createAuroraFunctionSymbol(own);
+ amp.position.set(compact?0:-.40,compact?0:.16,0);group.add(amp);
+ anchors['AMP.aurora']=endpoint;
+ label('AURORA · SCHEMATIC',[.005,.049,.085],.25,amp);
+ label('COMMAND / RETURN',[.005,-.048,.085],.23,amp);
  label('APS 1000 · EXTERIOR ONLY',[0,compact?-.47:-.37,.11],.32);
 
  group.updateMatrixWorld(true);container.dataset.modelCount='3';container.dataset.anchorCount=String(Object.keys(anchors).length);fit();
