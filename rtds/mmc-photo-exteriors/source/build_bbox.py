@@ -102,8 +102,17 @@ port('USB console',X(.727,R),.024,.007,.004,True);text('console','USB\nCONSOLE',
 text('rear brand','imperix',X(.679,R),.011,.006,True)
 anchors={}
 for i,u in enumerate([.797,.831,.864]):
- x=X(u,R);port('SFP '+str(i),x,.026,.0145,.010,True);text('SFP label'+str(i),['UP','DOWN 0','DOWN 1'][i],x,.035,.002,True)
- box('SFP lower lip',(x,.133,.0218),(.012,.001,.0007),'silver')
+ x=X(u,R);z=.026
+ # Three photo-visible empty mouths on the rear interconnect bank. Only the
+ # exposed shell is referenced: no inferred contact, latch or mating detail.
+ cut(rear_face,box('SFP sheet cutter',(x,.12725,z),(.0125,.008,.0082)),'SFP sheet aperture')
+ cut(chassis,box('SFP chassis cutter',(x,.128,z),(.0125,.025,.0082)),'SFP mouth depth')
+ for dx in [-.0067,.0067]:
+  box('SFP cage side wall',(x+dx,.1271,z),(.00105,.0116,.0097),'silver',.00014)
+ for dz in [-.00455,.00455]:
+  box('SFP cage horizontal flange',(x,.1271,z+dz),(.01445,.0116,.0011),'silver',.00014)
+ box('SFP aperture shadow',(x,.1208,z),(.0125,.00065,.0082),'black')
+ text('SFP label'+str(i),['UP','DOWN 0','DOWN 1'][i],x,.035,.002,True)
  anchors['sfp'+str(i)]={'position_blender_m':[x,.133,.026],'normal_blender':[0,1,0],'label':['UP','DOWN 0','DOWN 1'][i],'source':'Datasheet p2 rear view; PN122 maps SFP2 to DOWN 1'}
 for u in [.785,.806]:
  x=X(u,True);box('rear optical interlock housing',(x,.131,.013),(.008,.005,.008),'black',.0004);cyl('rear optical red cap',x,.135,.013,.0032,.003,'red',16)
