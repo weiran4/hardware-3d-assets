@@ -9,6 +9,7 @@ import {buildSel2730m} from './rtds-gtnet-x2-sel2730m.js';
 
 import {buildGs316v3} from './rtds-network-gs316.js';
 import {x2PhotoJacks} from './rtds-gtnet-x2-switch-photo.js';
+import {createX2SchematicMap} from './rtds-x2-schematic-symbols.js';
 
 // GS316v3 ports identify physical positions for the ordinary copper example only.
 const colors={gt:0x9a6330,ethernet:0x2478ac};
@@ -26,9 +27,7 @@ export async function createX2Scene(container,project){
  let boardCloseup=false,boardSpecimen=null,rexCloseup=false,closeup=false,gsFront=false,sel2730View=null,prpSpecimen=null,switches={},anchors={},cables=[],state=null,phase=null,layout=0,signature='',active=true,disposed=false,frame=0,frames=0;
  container.append(renderer.domElement);const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=false;controls.enablePan=false;controls.minDistance=.3;controls.maxDistance=12;controls.addEventListener('change',invalidate);
  function own(x){owned.add(x);return x;}
- function box(parent,size,pos,color){const m=new THREE.Mesh(own(new THREE.BoxGeometry(...size)),own(new THREE.MeshStandardMaterial({color,roughness:.62})));m.position.fromArray(pos);parent.add(m);return m;}
  function label(text,pos,width=.24,parent=group){const canvas=document.createElement('canvas');canvas.width=768;canvas.height=96;const c=canvas.getContext('2d');c.fillStyle='#ffffff';c.fillRect(0,0,768,96);c.fillStyle='#193a4c';c.font='bold 40px sans-serif';c.textAlign='center';c.fillText(text,384,61);const texture=own(new THREE.CanvasTexture(canvas));texture.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(own(new THREE.SpriteMaterial({map:texture,depthTest:false})));sprite.scale.set(width,width/8,1);sprite.position.fromArray(pos);sprite.renderOrder=20;parent.add(sprite);return sprite;}
- function port(parent,key,pos,color){anchors[key]=box(parent,[.012,.009,.008],pos,color);}
  function clearWires(){for(const c of cables){c.mesh.geometry.dispose();c.mesh.material.dispose();c.dot.geometry.dispose();c.dot.material.dispose();}cables=[];wireGroup.clear();signature='';}
  function clearLayout(){clearWires();group.clear();for(const r of owned)r.dispose();owned.clear();anchors={};}
  function find(root,suffix){let result;root.traverse(n=>{if(n.userData.sid?.endsWith('.'+suffix))result=n;});if(!result)throw Error('Confirmed NovaCor anchor unavailable: '+suffix);return result;}
@@ -36,11 +35,11 @@ export async function createX2Scene(container,project){
   const photo=switchSpecimen.clone(true),strip=new THREE.Group(),ports={};
   photo.position.fromArray(position);photo.scale.multiplyScalar(.82);group.add(photo);
   strip.position.fromArray(position);group.add(strip);
-  box(strip,[.23,.048,.005],[0,0,.037],0xe5edf1);
   const jacks=x2PhotoJacks[name];
+  const map=createX2SchematicMap(strip,jacks.map(j=>[name+'.p'+j,[-.07+(j-1)*.07,-.006,.043],colors.ethernet]),own);
   for(const j of jacks){
-   const key=name+'.p'+j;port(strip,key,[-.07+(j-1)*.07,-.006,.043],colors.ethernet);
-   ports[key]={schematic:anchors[key],photo:photo.getObjectByName('jack-anchor-'+j)};
+   const key=name+'.p'+j;
+   ports[key]={schematic:map[key],photo:photo.getObjectByName('jack-anchor-'+j)};
   }
   const ref=label(name+' · GS316v3',[position[0],position[1]-.047,.075],.245);
   const fallback=label(name+' · SCHEMATIC',[position[0],position[1]+.056,.045],.25);
@@ -61,13 +60,12 @@ export async function createX2Scene(container,project){
  clearLayout();layout=1;
  const model=template.clone(true);model.scale.setScalar(.6);model.rotation.y=Math.PI;model.position.set(-.44,.2,0);group.add(model);
  anchors['N.GT1']=find(model,'gt1');anchors['N.GT2']=find(model,'gt2');label('NovaCor 2.0',[-.44,.34,.06],.3);
- const x=new THREE.Group();x.position.set(0,.2,0);group.add(x);const mapPanel=new THREE.Mesh(own(new THREE.PlaneGeometry(.25,.112)),own(new THREE.MeshBasicMaterial({color:0xdbe7ed})));
- mapPanel.position.z=.053;x.add(mapPanel);
- for(const [key,pos,col] of [['GT_A',[-.09,.028,.058],colors.gt],['LAN_A',[-.03,.028,.058],colors.ethernet],['GT_B',[.03,-.028,.058],colors.gt],['LAN_B',[.09,-.028,.058],colors.ethernet]])port(x,'X.'+key,pos,col);
+ const x=new THREE.Group();x.position.set(0,.2,0);group.add(x);
+ Object.assign(anchors,createX2SchematicMap(x,[['X.GT_A',[-.09,.028,.058],colors.gt],['X.LAN_A',[-.03,.028,.058],colors.ethernet],['X.GT_B',[.03,-.028,.058],colors.gt],['X.LAN_B',[.09,-.028,.058],colors.ethernet]],own));
  label('GTNETx2  ·  LOGICAL',[0,.30,.06],.32);
  addSwitch('S_A',[-.20,-.10,0]);addSwitch('S_B',[.20,-.10,0]);updateSwitches(state.switchPhoto);
- const ied=new THREE.Group();ied.position.set(.56,.12,0);group.add(ied);const iedMap=new THREE.Mesh(own(new THREE.PlaneGeometry(.19,.037)),own(new THREE.MeshBasicMaterial({color:0xdbe7ed})));iedMap.position.set(0,-.085,.060);ied.add(iedMap);
- port(ied,'IED.A',[-.05,-.085,.07],colors.ethernet);port(ied,'IED.B',[.05,-.085,.07],colors.ethernet);
+ const ied=new THREE.Group();ied.position.set(.56,.12,0);group.add(ied);
+ Object.assign(anchors,createX2SchematicMap(ied,[['IED.A',[-.05,-.085,.07],colors.ethernet],['IED.B',[.05,-.085,.07],colors.ethernet]],own));
  label('IED A / B · LOGICAL',[.56,.082,.075],.245);
  group.updateMatrixWorld(true);container.dataset.modelCount='5';container.dataset.anchorCount=String(Object.keys(anchors).length);fit();
  }
