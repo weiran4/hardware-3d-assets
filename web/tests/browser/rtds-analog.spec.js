@@ -128,6 +128,9 @@ test('87V keeps the four front jacks and ends the unchanged lesson wires on COM 
   await expect(page.locator('#analog-model-scene')).toHaveAttribute('data-loaded','true');
   const meter=page.locator('.analog-meter');
   await expect(meter.locator('[data-meter-model="fluke-87v-2074974"]')).toBeVisible();
+  const boot=meter.locator('#analog-meter-side path[stroke]');
+  expect(await boot.count()).toBeGreaterThan(100);
+  await expect(boot.first()).toHaveAttribute('fill',/^hsl\(42 /);
   const jacks=meter.locator('[data-meter-jack]');
   expect(await jacks.evaluateAll(nodes=>nodes.map(n=>n.dataset.meterJack))).toEqual(['A','mA/µA','COM','V/Ω']);
   const positions=await jacks.evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().left));

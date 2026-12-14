@@ -1,3 +1,4 @@
+import {drawFlukeHolster} from './rtds-fluke-holster.js';
 import './rtds-analog.css';
 import {createRtdsScene} from './rtds-scene.js';
 import {publishedModels} from './rtds-models.js';
@@ -9,6 +10,7 @@ export function initAnalogLesson(inspectEndpoint){
  let state=createAnalogLessonState(),active=false,frame=0,lastTime=null,inspection=0,geometry=null,model=null,modelLoading=false,modelToken=0,disposed=false,unsubscribe=null,projected=null,modelInView=false,modelView='detail',modelSettleFrame=0;
  const endpointIds=[analogLesson.endpoint.portId,analogLesson.endpoint.groundId];
  const section=$('rtds-analog-lesson'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ drawFlukeHolster($('analog-meter-side'));
  const trace=Array.from({length:141},(_,i)=>`${i?'L':'M'}${i*2} ${(60-50*Math.sin(i/140*Math.PI*2)).toFixed(3)}`).join('');
  $('analog-source-trace').setAttribute('d',trace);$('analog-output-trace').setAttribute('d',trace);
  function hideContacts(){

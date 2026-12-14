@@ -89,26 +89,12 @@
     <article class="analog-meter" aria-label="Fluke 87V 正面外观与交流有效值教学读数">
      <div class="analog-meter-relief" data-meter-model="fluke-87v-2074974">
       <div class="analog-meter-solid">
-       <!-- Original fixed-view geometry. Shell slices span the specified 52 mm depth; no rear details. -->
-       <svg class="analog-meter-shell" viewBox="0 0 98 201" aria-hidden="true" focusable="false">
-        <defs><path id="analog-meter-holster" d="M8 5Q49-5 89 5Q98 7 98 18L97 74L95 133L96 175L94 186Q93 194 84 197Q49 206 15 197Q5 195 3 185L2 173L2 137L1 76L0 18Q0 8 8 5Z"/></defs>
-       </svg>
-       <svg class="analog-meter-shell" style="--slice:1" viewBox="0 0 98 201" aria-hidden="true" focusable="false"><use href="#analog-meter-holster"/></svg>
-       <svg class="analog-meter-shell" style="--slice:2" viewBox="0 0 98 201" aria-hidden="true" focusable="false"><use href="#analog-meter-holster"/></svg>
-       <svg class="analog-meter-shell" style="--slice:3" viewBox="0 0 98 201" aria-hidden="true" focusable="false"><use href="#analog-meter-holster"/></svg>
-       <svg class="analog-meter-shell" style="--slice:4" viewBox="0 0 98 201" aria-hidden="true" focusable="false"><use href="#analog-meter-holster"/></svg>
-       <svg class="analog-meter-shell" style="--slice:5" viewBox="0 0 98 201" aria-hidden="true" focusable="false"><use href="#analog-meter-holster"/></svg>
-       <svg class="analog-meter-shell" style="--slice:6" viewBox="0 0 98 201" aria-hidden="true" focusable="false"><use href="#analog-meter-holster"/></svg>
-       <svg class="analog-meter-shell" style="--slice:7" viewBox="0 0 98 201" aria-hidden="true" focusable="false"><use href="#analog-meter-holster"/></svg>
-       <svg class="analog-meter-shell" style="--slice:8" viewBox="0 0 98 201" aria-hidden="true" focusable="false"><use href="#analog-meter-holster"/></svg>
-       <svg class="analog-meter-shell" style="--slice:9" viewBox="0 0 98 201" aria-hidden="true" focusable="false"><use href="#analog-meter-holster"/></svg>
-       <svg class="analog-meter-shell" style="--slice:10" viewBox="0 0 98 201" aria-hidden="true" focusable="false"><use href="#analog-meter-holster"/></svg>
-       <svg class="analog-meter-shell" style="--slice:11" viewBox="0 0 98 201" aria-hidden="true" focusable="false"><use href="#analog-meter-holster"/></svg>
-       <svg class="analog-meter-shell" style="--slice:12" viewBox="0 0 98 201" aria-hidden="true" focusable="false"><use href="#analog-meter-holster"/></svg>
+       <svg id="analog-meter-side" class="analog-meter-shell" viewBox="0 0 98 201" aria-hidden="true" focusable="false"></svg>
        <svg class="analog-meter-face" viewBox="0 0 98 201" role="group" aria-label="万用表正面：两只电流插孔未接，黑线接 COM，红线接 V/Ω">
         <defs>
+         <path id="analog-meter-holster" d="M8 5Q49-5 89 5Q98 7 98 18L97 74L95 133L96 175L94 186Q93 194 84 197Q49 205 15 197Q5 195 3 185L2 173L2 137L1 76L0 18Q0 8 8 5Z"/>
          <linearGradient id="analog-87v-rubber" x2=".9" y2="1"><stop stop-color="#ffcd37"/><stop offset=".48" stop-color="#f4b81b"/><stop offset="1" stop-color="#d9940a"/></linearGradient>
-         <linearGradient id="analog-87v-panel" x2=".74" y2="1"><stop stop-color="#454749"/><stop offset="1" stop-color="#25272a"/></linearGradient>
+         <linearGradient id="analog-87v-panel" x2=".74" y2="1"><stop stop-color="#555658"/><stop offset="1" stop-color="#383a3b"/></linearGradient>
          <linearGradient id="analog-87v-lcd" x2=".7" y2="1"><stop stop-color="#dfecdf"/><stop offset="1" stop-color="#aebfb4"/></linearGradient>
          <linearGradient id="analog-87v-wheel" x2=".8" y2="1"><stop stop-color="#656669"/><stop offset="1" stop-color="#242529"/></linearGradient>
          <linearGradient id="analog-87v-key" x2=".2" y2="1"><stop stop-color="#a8a9a6"/><stop offset="1" stop-color="#646765"/></linearGradient>
@@ -145,10 +131,12 @@
          <text x="49" y="86">Ω</text><text x="34" y="86">mV</text><text x="62" y="87">♪</text><text x="24" y="98">V⎓</text><text x="72" y="98">A</text><text x="20" y="111">V~</text><text x="77" y="111">mA</text><text x="21" y="126">OFF</text><text x="77" y="124">µA</text>
          <path d="M49 87v3m-14-2 3 3m-11 7 3 1m-8 10 4-1m39-16 2-3m5 9 3-2m-3 12 4 1m-9 12 3 2" stroke="#dedccd" fill="none" stroke-width=".68"/>
         </g>
+        <path d="M9 114H89V117H9Z" fill="#15171a" opacity=".48"/>
+        <path d="M9 112H89" fill="none" stroke="#747475" stroke-width="1.55" opacity=".75"/>
         <circle cx="49" cy="111" r="23.6" fill="#1b1c1e" stroke="#6c6e6b" stroke-width=".85"/>
         <circle cx="49" cy="110.8" r="22.1" fill="url(#analog-87v-wheel)" stroke="#262629" stroke-width=".9"/>
         <path d="M40 91h18M36 93h26M33 96h32M31 98h36M29 101h40M28 104h42M28 107h42M28 117h42M30 120h38M32 123h34M35 126h28M39 129h20" stroke="#151618" stroke-width=".55" opacity=".82"/>
-        <path d="M29 109Q29 106 33 106H67Q70 108 69 113Q68 116 64 116H33Q29 115 29 112Z" fill="#292a2d" stroke="#454647" stroke-width="1"/>
+        <path d="M29 109Q29 106 33 106H67Q70 108 69 113Q68 116 64 116H33Q29 115 29 112Z" fill="url(#analog-87v-wheel)" stroke="#656765" stroke-width=".85"/>
         <path class="analog-meter-mark" d="M29 110H35" stroke="#eee9d5" stroke-width="1.45" stroke-linecap="round"/>
         <g class="analog-meter-mark" aria-hidden="true" font-family="system-ui,sans-serif" fill="#f0ede2" font-size="4.05" text-anchor="middle">
          <text x="18" y="150">A</text><text x="38" y="150">mA µA</text><text x="58" y="150">COM</text><text x="78" y="150">V Ω</text>
