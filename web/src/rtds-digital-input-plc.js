@@ -15,7 +15,7 @@ export function placeSiemensPlc(plc,{box,mesh,material,mark}){
  plc.userData={...siemensReference,origin:'original-photo-grounded',mechanicalAccuracy:'photographed front and mounting rear; no connector pin map'};
  const body=material(0x43515e),door=material(0x526071),rim=material(0x697887),deep=material(0x242e39);
  const darkWindow=material(0x25332c),turquoise=material(0x108c8e);
- const outline=[[-.0365,-.049],[.027,-.049],[.0373,-.039],[.0373,.035],[.024,.049],[.021,.049],[.019,.041],[-.003,.041],[-.005,.049],[-.034,.049],[-.034,.021],[-.028,.018],[-.028,-.018],[-.034,-.021],[-.034,-.049]];
+ const outline=[[-.0365,-.049],[.027,-.049],[.0373,-.039],[.0373,.035],[.028,.049],[.024,.048],[.020,.034],[-.032,.034],[-.034,.026],[-.034,.021],[-.028,.018],[-.028,-.018],[-.034,-.021],[-.034,-.049]];
  const shape=new THREE.Shape(outline.map(([z,y])=>new THREE.Vector2(-z,y)));
  const geo=new THREE.ExtrudeGeometry(shape,{depth:.088,bevelEnabled:true,bevelThickness:.001,bevelSize:.001,bevelSegments:2});
  geo.rotateY(Math.PI/2);geo.translate(-.044,0,0);
@@ -54,17 +54,47 @@ export function placeSiemensPlc(plc,{box,mesh,material,mark}){
  statusBank('plc-input-status',.0175,.0112,8);
  statusBank('plc-output-status',.0175,-.0148,6);
  statusBank('plc-unassigned-window-pair',.0358,-.0148,2);
- // Characteristic top tunnel with flanking capsule vents. Terminals are
- // represented as a physical row only: no numbered pins or attachment anchors.
- box([.081,.0007,.020],[0,.0421,.008],deep,plc).name='plc-recessed-top-bay';
- for(const x of [-.042,.042])box([.004,.008,.024],[x,.045,.008],body,plc);
- box([.077,.001,.0025],[0,.0429,.017],rim,plc);
- for(let i=0;i<15;i++) {
-  const x=-.0385+i*.0055;
-  box([.0032,.0035,.0032],[x,.044,.002],rim,plc);
-  box([.0036,.0011,.005],[x,.0429,.010],body,plc);
-  box([.0038,.0007,.004],[x,.050,-.017],deep,plc);
-  box([.0038,.0007,.003],[x,.050,-.023],deep,plc);
+ // In the photographed top opening the split black terminal housings
+ // sit below the raised deck, with a thin green board edge behind them.
+ // The upper deck has open valleys, not dark paint on a solid panel.
+ const trough=new THREE.Group();trough.name='plc-top-terminal-trough';plc.add(trough);
+ const topDeck=material(0x677585),wellInk=material(0x161c22),socketCase=material(0x20272a),
+   socketRib=material(0x373f40),boardEdge=material(0x234d31);
+ box([.081,.0008,.040],[0,.0347,.005],wellInk,trough).name='plc-recessed-top-bay';
+ for(const x of [-.0418,.0418]){
+   box([.0055,.0126,.050],[x,.0412,-.004],body,trough).name='plc-trough-end-wall';
+ }
+ box([.076,.0016,.001],[0,.0444,-.0123],boardEdge,trough).name='plc-visible-pcb-edge';
+ box([.0026,.0087,.013],[-.0371,.0391,-.006],boardEdge,trough).name='plc-board-edge-end';
+ for(const [id,x,width,divisions] of [['wide',-.0106,.056,10],['short',.0292,.0206,3]]){
+   const bank=new THREE.Group();bank.name='plc-top-terminal-bank-'+id;bank.position.set(x,.039,.005);trough.add(bank);
+   box([width,.002,.024],[0,-.002,0],socketCase,bank);
+   for(const [z,h] of [[-.0108,.0058],[.0106,.0068]]){
+     box([width,h,.0031],[0,.0015,z],socketCase,bank);
+     box([width,.00065,.0015],[0,.0045,z],socketRib,bank);
+   }
+   for(const side of [-1,1])box([.0012,.0063,.019],[side*(width-.0012)/2,.001,0],socketCase,bank);
+   for(let i=1;i<=divisions;i++){
+     const xx=width*(i/(divisions+1)-.5);
+     // The repeated visible divider ribs do not identify terminals.
+     const divider=box([.00145,.0033,.012],[xx,.0007,.0002],socketRib,bank);
+     divider.rotation.y=.20;
+   }
+ }
+ const deckShape=new THREE.Shape();
+ deckShape.moveTo(-.044,-.011);deckShape.lineTo(.044,-.011);
+ deckShape.lineTo(.044,.011);deckShape.lineTo(-.044,.011);deckShape.closePath();
+ for(let i=0;i<12;i++){
+   const x=(i-5.5)*.0068,bottom=-.0066,top=.0067,h=new THREE.Path();
+   h.moveTo(x-.00245,bottom);h.lineTo(x-.00245,top);
+   h.lineTo(x+.00245,top);h.lineTo(x+.00245,bottom);h.closePath();deckShape.holes.push(h);
+ }
+ const deck=mesh(new THREE.ExtrudeGeometry(deckShape,{depth:.0029,bevelEnabled:true,
+   bevelThickness:.00055,bevelSize:.00046,bevelSegments:2,curveSegments:3}),topDeck,trough);
+ deck.name='plc-top-vent-deck';deck.rotation.x=-Math.PI/2;deck.position.set(0,.0456,-.0242);
+ box([.084,.0048,.021],[0,.0372,-.0242],deep,trough).name='plc-dark-recess-below-vents';
+ for(const z of [-.0347,-.0134]){
+   box([.086,.0108,.0024],[0,.0404,z],body,trough).name='plc-deck-edge-support';
  }
  for(const x of [-.045,.045])for(const y of [.021,.027,.033])box([.0005,.002,.016],[x,y,-.007],deep,plc);
  // The verified 2021 6ES7212-1AE40-0XB0 specimen has two retention clips,

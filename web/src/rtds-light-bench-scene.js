@@ -169,7 +169,7 @@ export async function createLightBenchScene(container,project){
   plcModel??=createExterior('siemens-s7-1200-cpu-1212c',placeSiemensPlc);
   const plc=plcModel.group;
   const plcX=ex+(compact?0:.27),plcY=ey-(compact?.25:.29);
-  plc.position.set(plcX,plcY,0);plc.scale.setScalar(2.04);plc.rotation.set(-.025,-.23,0);group.add(plc);
+  plc.position.set(plcX,plcY,0);plc.scale.setScalar(2.04);plc.rotation.set(.14,-.23,0);group.add(plc);
   container.dataset.plcModel=plc.name;
   photoSlots.push({kind:'plc',host:plc,id:'plc',name:'Siemens S7-1200 CPU 1212C 外观',views:[['plc','放大 Siemens S7-1200 CPU 1212C 外观'],['plc-rear','看 Siemens PLC 背面']]});
   label('SIEMENS 1212C · NO WIRES',[plcX,plcY-.114,.095],.245,group,true);

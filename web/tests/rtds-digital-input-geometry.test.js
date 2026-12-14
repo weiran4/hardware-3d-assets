@@ -212,3 +212,28 @@ test('2966265 broad face has five recessed shoulder pockets separate from the le
   assert.deepEqual(a.anchors.common.position.toArray(),relay.getObjectByName('terminal-11-COM').position.toArray());
  }finally{a.dispose();}
 });
+
+test('CPU 1212C upper trough has two inset terminal housings and open ventilation wells',()=>{
+ const a=assembly(),p=a.devices.source;
+ try{
+  const deck=p.getObjectByName('plc-top-vent-deck');
+  assert.ok(deck,'ventilation wells must be cut into a real deck, not painted squares');
+  assert.equal(deck.geometry.parameters.shapes.holes.length,12);
+  const tray=p.getObjectByName('plc-top-terminal-trough');
+  const banks=tray.children.filter(n=>n.name.startsWith('plc-top-terminal-bank-'));
+  assert.equal(banks.length,2);
+  const bounds=banks.map(n=>{
+   const b=new THREE.Box3();
+   for(const c of n.children){c.updateMatrix();c.geometry.computeBoundingBox();b.union(c.geometry.boundingBox.clone().applyMatrix4(c.matrix));}
+   return b.translate(n.position);
+  });
+  assert.ok(bounds[0].max.x<bounds[1].min.x);
+  assert.ok(bounds[0].max.x-bounds[0].min.x>2*(bounds[1].max.x-bounds[1].min.x));
+  for(const n of banks){
+   assert.ok(n.position.y<deck.position.y);
+   assert.deepEqual(n.children.filter(c=>c.type==='Object3D'),[]);
+  }
+  a.update({...state,mode:'wet',wires:['signal','return']},ready,null);
+  for(const endpoint of [a.anchors.out,a.anchors.common])for(let n=endpoint;n;n=n.parent)assert.notEqual(n,p);
+ }finally{a.dispose();}
+});
