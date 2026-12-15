@@ -17,16 +17,18 @@ function getGroupAnchor(model,sid){
  return anchor;
 }
 const colors={optical:0x9a6330,copper:0xc64b40,fiber:0x9a6330,gt:0x9a6330,'gt-fiber':0x9a6330,'st-timing-fiber':0xc18b34,'st-ethernet-fiber':0x2478ac,coax:0x60717f,ethernet:0x2478ac};
-export async function createGtsocScene(container,project){
- const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(0xf1f4f7,1);renderer.domElement.setAttribute('aria-hidden','true');
- const loader=new GLTFLoader();
- // Settle siblings even on one failed request so successful temporary GLBs can be disposed.
- const results=await Promise.allSettled([publishedModels['gtsoc-v2'].glb,opticalModel,bboxModel].map(path=>loader.loadAsync(new URL(path,document.baseURI).href)));
- const models=results.flatMap(r=>r.status==='fulfilled'?[r.value.scene]:[]),[template,optical,bbox]=models;
+export async function createGtsocScene(container,project,app,isCurrent){
+ const loader=new GLTFLoader(),mmc=app==='mmc',sv=app==='sv';
+ const paths=mmc?[opticalModel,bboxModel]:[sv?publishedModels['gtsoc-v2'].glb:opticalModel];
+ // Only fetch assets used by this application. Settle siblings before cleanup.
+ const results=await Promise.allSettled(paths.map(path=>loader.loadAsync(new URL(path,document.baseURI).href)));
+ const models=results.flatMap(r=>r.status==='fulfilled'?[r.value.scene]:[]),[primary,bbox]=models;
  const resources=gltfResources(models);
- if(models.length!==3||!getGroupAnchor(optical,'gtsoc.front-sfp-group')||!getGroupAnchor(bbox,'bbox.sfp-group')){
-  for(const r of resources)r.dispose();renderer.dispose();throw new Error('GTSOC comparison assets unavailable');
+ if(!isCurrent()||models.length!==paths.length||(mmc&&(!getGroupAnchor(primary,'gtsoc.front-sfp-group')||!getGroupAnchor(bbox,'bbox.sfp-group')))){
+  for(const r of resources)r.dispose();throw new Error('GTSOC comparison assets unavailable');
  }
+ let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});}catch(e){for(const r of resources)r.dispose();throw e;}
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(0xf1f4f7,1);renderer.domElement.setAttribute('aria-hidden','true');
  const scene=new THREE.Scene(),group=new THREE.Group(),wireGroup=new THREE.Group(),camera=new THREE.PerspectiveCamera(36,1,.01,30);scene.add(group,wireGroup);scene.add(new THREE.HemisphereLight(0xffffff,0x7a9293,1.85));const light=new THREE.DirectionalLight(0xffffff,2.15);light.position.set(-1,2,4);scene.add(light);
  const owned=new Set();let compact=container.clientWidth<600,anchors={},cables=[],state=null,phase=null,layout=0,signature='',active=true,disposed=false,frame=0,frames=0,inspecting=false,controller=null;
  container.append(renderer.domElement);const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=false;controls.enablePan=false;controls.minDistance=.3;controls.maxDistance=12;controls.addEventListener('change',invalidate);
@@ -40,7 +42,6 @@ export async function createGtsocScene(container,project){
 
  function rebuild(){
  clearLayout();layout=1;controller=null;
- const mmc=state?.app==='mmc',sv=state?.app==='sv';
  function place(source,x,y,width,rotation=0){
   const model=source.clone(true);model.rotation.y=rotation;
   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
@@ -55,13 +56,13 @@ export async function createGtsocScene(container,project){
  }
  if(mmc){
   const sx=compact?0:-.36,cx=compact?0:.36,sy=compact?.36:.13,cy=compact?-.28:.13;
-  const soc=place(optical,sx,sy,.57);controller=place(bbox,cx,cy,.57,Math.PI);
+  const soc=place(primary,sx,sy,.57);controller=place(bbox,cx,cy,.57,Math.PI);
   label('GTSOC V2 · 前部 SFP 应用组',[sx,sy+.16,.20],.56);
   label('B-BOX RCP · 后部 SFP 互连组',[cx,cy+.16,.20],.56);
   group.updateMatrixWorld(true);
   groupMarker(soc,'gtsoc.front-sfp-group','S.front');groupMarker(controller,'bbox.sfp-group','C.optical');
  }else{
-  place(sv?template:optical,0,.12,.60);
+  place(primary,0,.12,.60);
   label(sv?'GTSOC V2 · 铜模块外观参考':'GTSOC V2 · 仅外观参考',[0,.31,.20],.62);
  }
  group.updateMatrixWorld(true);container.dataset.modelCount=mmc?'2':'1';
@@ -104,6 +105,6 @@ export async function createGtsocScene(container,project){
  const lost=e=>{e.preventDefault();active=false;cancelAnimationFrame(frame);frame=0;container.dataset.loaded='false';container.dispatchEvent(new CustomEvent('gtsoc-scene-error'));};renderer.domElement.addEventListener('webglcontextlost',lost);
  // A single static readiness frame is independent of stale intersection delivery.
  // It does not start animation, and is requested only for the selected lesson.
- return {setInspection(v){if(inspecting!==!!v){inspecting=!!v;applyInspection();}},paintStatic(){cancelAnimationFrame(frame);frame=0;render(true);},update(s,p=null){const changed=state?.app!==s.app;state=s;phase=p;if(!layout||changed)rebuild();invalidate();},setActive(v){active=!!v;controls.enabled=active;if(!active){cancelAnimationFrame(frame);frame=0;}else invalidate();},fit,dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);ro.disconnect();document.removeEventListener('visibilitychange',visibility);renderer.domElement.removeEventListener('webglcontextlost',lost);controls.dispose();clearLayout();for(const r of resources)r.dispose();renderer.dispose();renderer.domElement.remove();container.dataset.loaded='false';}};
+ return {setInspection(v){if(inspecting!==!!v){inspecting=!!v;applyInspection();}},paintStatic(){cancelAnimationFrame(frame);frame=0;render(true);},update(s,p=null){state=s;phase=p;if(!layout)rebuild();invalidate();},setActive(v){active=!!v;controls.enabled=active;if(!active){cancelAnimationFrame(frame);frame=0;}else invalidate();},fit,dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);ro.disconnect();document.removeEventListener('visibilitychange',visibility);renderer.domElement.removeEventListener('webglcontextlost',lost);controls.dispose();clearLayout();for(const r of resources)r.dispose();renderer.dispose();renderer.domElement.remove();container.dataset.loaded='false';}};
 }
 

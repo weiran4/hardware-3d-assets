@@ -72,3 +72,41 @@ for (const width of [1200,390]) test('P36 B-Box close-up offers the matching pho
  await expect(button).toBeHidden();
  await expect(stage).toHaveAttribute('data-view','bench');
 });
+
+for(const width of [1200,390])test('P36 MMC retains real hardware when only inactive SV asset fails '+width,async({page})=>{
+ await page.setViewportSize({width,height:1000});
+ await page.route('**/assets/rtds/gtsoc-v2-2a-copper16.glb',route=>route.abort());
+ await page.goto('./#rtds-presentation-36');
+ const b=page.locator('.gtsoc-bench'),s=b.locator('.gtsoc-stage');
+ const app=b.locator('[data-gtsoc=app]');
+ await expect(s).toHaveAttribute('data-asset','gtsoc-optical-bbox-rcp-glbs');
+ await expect(s).toHaveAttribute('data-loaded','true');
+ await app.selectOption('sv');
+ await expect(b.locator('[data-gtsoc-retry]')).toBeVisible();
+ await app.selectOption('mmc');
+ await expect(s).toHaveAttribute('data-loaded','true');
+ await expect(s).toHaveAttribute('data-model-count','2');
+ await b.locator('[data-gtsoc-connect]').click();
+ await expect(s).toHaveAttribute('data-wires','1');
+});
+
+test('P36 SV does not inherit a slow stale MMC error',async({page})=>{
+ let enter,release;
+ const started=new Promise(r=>{enter=r;});
+ const pending=new Promise(r=>{release=r;});
+ await page.route('**/models/photo-bench/imperix-bbox-rcp.glb',async route=>{enter();await pending;await route.abort();});
+ await page.goto('./#rtds-presentation-36');
+ const b=page.locator('.gtsoc-bench'),s=b.locator('.gtsoc-stage');
+ const staleError=page.waitForEvent('requestfailed',{predicate:req=>new URL(req.url()).pathname.endsWith(bbox)});
+ try{
+  await started;
+  await b.locator('[data-gtsoc=app]').selectOption('sv');
+  await expect(s).toHaveAttribute('data-asset','gtsoc-copper16-glb');
+  await expect(s).toHaveAttribute('data-loaded','true');
+ }finally{release();}
+ await staleError;
+ await expect(b.locator('[data-gtsoc-retry]')).toBeHidden();
+ await expect(s).toHaveAttribute('data-asset','gtsoc-copper16-glb');
+ await expect(s).toHaveAttribute('data-loaded','true');
+ await expect(s.locator('canvas')).toHaveCount(1);
+});

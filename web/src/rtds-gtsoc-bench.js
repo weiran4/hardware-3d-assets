@@ -19,11 +19,31 @@ export function mountGtsocBench(root){
  play.disabled=inspecting||!scene||!result.ready||media.matches;host.querySelector('[data-gtsoc-replay]').disabled=play.disabled;host.querySelector('[data-gtsoc-step]').disabled=inspecting||!result.ready;return result;}
  function tick(t){if(!playing||!active||document.hidden){pause();return;}const before=Math.floor(phase);phase=(phase+(last?(t-last)/2200:0))%2;last=t;if(before!==Math.floor(phase)){for(const link of visual.links)link.reverse=Math.floor(phase)%2===1;host.querySelector('.gtsoc-direction').textContent=Math.floor(phase)%2?'GTSOC模型测量反馈 → 控制器（示意）':'控制器PWM/触发帧 → GTSOC MMC模型（示意）';}scene?.update(visual,phase);frame=requestAnimationFrame(tick);}
  function start(){if(!active||!scene||media.matches||!evaluateGtsoc(state).ready)return;playing=true;host.dataset.playing='true';play.textContent='暂停';play.setAttribute('aria-pressed','true');frame=requestAnimationFrame(tick);}
- host.querySelectorAll('[data-gtsoc]').forEach(el=>el.onchange=()=>{pause();state[el.dataset.gtsoc]=el.type==='checkbox'?el.checked:el.value;if(el.dataset.gtsoc==='app'){state.connected=false;inspecting=false;}phase=0;paint();});
+ host.querySelectorAll('[data-gtsoc]').forEach(el=>el.onchange=()=>{
+  const key=el.dataset.gtsoc,value=el.type==='checkbox'?el.checked:el.value;
+  if(state[key]===value)return;
+  pause();state[key]=value;phase=0;
+  if(key==='app'){state.connected=false;inspecting=false;++generation;busy=false;clearScene();if(active)load();}
+  paint();
+ });
  host.querySelector('[data-gtsoc-connect]').onclick=()=>{pause();state.connected=!state.connected;phase=0;paint();};play.onclick=()=>playing?pause():start();host.querySelector('[data-gtsoc-replay]').onclick=()=>{pause();phase=0;paint();start();};host.querySelector('[data-gtsoc-step]').onclick=()=>{pause();phase=(phase+1)%2;paint();};
  inspect.onclick=()=>{pause();inspecting=!inspecting;paint();};
- function failed(){pause();inspecting=false;scene?.dispose();scene=null;stage.dataset.loaded='false';loading.hidden=false;loading.textContent='3D不可用，应用与连接条件检查仍可使用。';retry.hidden=false;paint();}
- async function load(){if(disposed||busy)return;busy=true;const token=++generation;retry.hidden=true;try{const next=await createGtsocScene(stage,()=>{loading.hidden=true;});if(disposed||token!==generation){next.dispose();return;}scene=next;paint();if(active)scene.paintStatic();}catch{if(!disposed)failed();}finally{busy=false;}}
+ function clearScene(){
+  scene?.dispose();scene=null;stage.dataset.loaded='false';
+  for(const key of ['asset','modelCount','anchorScope','anchorCount','view','wires','links','frames','triangles'])delete stage.dataset[key];
+  loading.hidden=false;loading.textContent='正在加载当前应用的 3D 模型…';retry.hidden=true;
+ }
+ function failed(){pause();inspecting=false;clearScene();loading.textContent='3D不可用，应用与连接条件检查仍可使用。';retry.hidden=false;paint();}
+ async function load(){
+  if(disposed||busy)return;
+  busy=true;const token=++generation,app=state.app,current=()=>!disposed&&token===generation;
+  retry.hidden=true;loading.textContent='正在加载当前应用的 3D 模型…';
+  try{
+   const next=await createGtsocScene(stage,()=>{loading.hidden=true;},app,current);
+   if(!current()){next.dispose();return;}
+   scene=next;paint();if(active)scene.paintStatic();
+  }catch{if(current())failed();}finally{if(current())busy=false;}
+ }
  retry.onclick=load;stage.addEventListener('gtsoc-scene-error',failed);const visibility=()=>{if(document.hidden)pause();paint();};document.addEventListener('visibilitychange',visibility);const reduce=()=>{pause();paint();};media.addEventListener('change',reduce);const io=new IntersectionObserver(es=>{if(!es[0].isIntersecting)pause();});io.observe(stage);
  pause();paint();return {element:host,setActive(v){const changed=active!==!!v;active=!!v;if(!active)pause();if(changed){paint();if(active&&scene)scene.paintStatic();}if(active&&!scene&&!busy)load();},dispose(){disposed=true;++generation;pause();scene?.dispose();io.disconnect();media.removeEventListener('change',reduce);document.removeEventListener('visibilitychange',visibility);stage.removeEventListener('gtsoc-scene-error',failed);host.remove();}};
 }
