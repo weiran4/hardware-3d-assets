@@ -1,3 +1,4 @@
+import {checkNovacorConnection} from './rtds-novacor-connections.js';
 import {mountLightBench} from './rtds-light-bench.js';
 import {mountBlackboxBench} from './rtds-blackbox.js';
 import {mountGtsocBench} from './rtds-gtsoc-bench.js';
@@ -84,22 +85,32 @@ export function initRtdsGallery(onMode){
   try{const response=await fetch(new URL(info.metadata,document.baseURI));if(!response.ok)throw Error('接口数据加载失败');const data=await response.json();if(token!==generation)return;metadata=data;groups=portGroups(data);for(const group of groups){const b=el('button',undefined,'rtds-group');b.dataset.group=group.id;b.append(document.createTextNode(group.label),el('span',group.interactive?`${group.ports.length}`:`${group.ports.length} 处待核对`));b.setAttribute('aria-pressed','false');b.addEventListener('click',()=>selectGroup(group.id));$('rtds-group-list').append(b);}renderDetails();const loadedViewer=await createRtdsScene($('rtds-scene'),$('rtds-label'),info,data,id=>selectPort(id,false),()=>token===generation);if(token!==generation){loadedViewer?.dispose();return;}viewer=loadedViewer;viewer.setActive(active&&!document.hidden);$('rtds-loading').hidden=true;setControls(true);renderDetails();pip.setReady(true);}
   catch(error){if(token!==generation)return;console.warn('RTDS viewer unavailable:',error);$('rtds-scene').dataset.loaded='error';$('rtds-loading').hidden=false;$('rtds-loading').textContent='三维模型暂时无法加载。可继续查看下方接口数据与资料来源；请稍后切换版本重试，或使用支持 WebGL 的浏览器。';setControls(false);}
  }
- for(const action of ['front','rear','top','in','out'])$('rtds-'+action).addEventListener('click',()=>{stopTour();viewer?.view(action);});
+ function pose(action){stopTour();if(!$('rtds-p24').hidden&&['front','rear'].includes(action)){state=galleryTransition(state,{type:'reset'});isolate=false;renderDetails();viewer?.view(action);viewer?.view('in');viewer?.view('in');}else viewer?.view(action);}
+ for(const action of ['front','rear','top','in','out'])$('rtds-'+action).addEventListener('click',()=>pose(action));
  $('rtds-reset').addEventListener('click',()=>{stopTour();state=galleryTransition(state,{type:'reset'});isolate=false;renderDetails();viewer?.view('reset');});
  $('rtds-isolate').addEventListener('click',()=>{stopTour();isolate=!isolate;renderDetails();});
  $('rtds-next').addEventListener('click',()=>nextGroup());
  $('rtds-tour').addEventListener('click',()=>{if(state.playing){stopTour();return;}state=galleryTransition(state,{type:'tour',playing:true});$('rtds-tour').textContent='暂停巡览';$('rtds-tour').setAttribute('aria-pressed','true');nextGroup(true);timer=setInterval(()=>nextGroup(true),6500);});
  $('rtds-filter').addEventListener('change',drawCatalog);
+ for(const button of $('rtds-p24').querySelectorAll('[data-p24-port]'))button.addEventListener('click',()=>{
+  if($('rtds-p24').hidden)return;
+  const port=button.dataset.p24Port,result=checkNovacorConnection({purpose:'host',port,cable:'ethernet'});
+  const out=$('rtds-p24-result');out.dataset.status=result.status;
+  out.textContent=result.status==='match'?'类别匹配：WIF → 工作站网口，可直连或经过交换机。':'选错了：ETH 是外部设备的 UDP 口；RSCAD 工作站要连接 WIF。';
+  selectGroup(port==='wif'?'wif':'udp');
+ });
  function syncChapterPip(){const chapter=$('rtds-chapter-1a'),chapterV1=$('rtds-chapter-1b'),lessons=[$('rtds-light-bench'),$('rtds-blackbox'),$('rtds-gtsoc'),$('rtds-udp'),$('rtds-aurora'),$('rtds-external-sync'),$('rtds-three-networks'),$('rtds-gtao-scope'),$('rtds-analog-input'),$('rtds-io-chain'),$('rtds-hv-panel'),$('rtds-gtfpi-protection'),$('rtds-digital-output'),$('rtds-digital-input'),$('rtds-chapter-5b'),$('rtds-chapter-5a'),$('rtds-chapter-4b'),$('rtds-chapter-4a'),$('rtds-chapter-3'),$('rtds-chapter-2c'),$('rtds-chapter-2b'),$('rtds-chapter-2a'),$('rtds-analog-lesson'),$('rtds-power-lesson')];pip.setSuppressed(!!(active&&(([chapter,chapterV1].some(c=>!c.hidden&&chapterOwnsViewport(c.getBoundingClientRect(),innerHeight)))||lessons.some(section=>!section.hidden&&teachingOwnsViewport(section.getBoundingClientRect(),innerHeight)))));}
  window.addEventListener('scroll',syncChapterPip,{passive:true});window.addEventListener('resize',syncChapterPip);document.addEventListener('toggle',syncChapterPip,true);
 
  function syncTeaching(){
   const extraRoute=parseTeachingRoute(location.hash);
   const extraLesson=['lightBench','blackbox','gtsoc','udp','aurora','externalSync','networks','gtaoScope','gtaiLab','ioChain'].includes(extraRoute?.lesson)&&extraRoute.hardware===state.variantId?extraRoute.lesson:null;
+  const chassis=active&&contextActivated&&extraRoute?.lesson==='chassis'&&state.variantId==='novacor-2.0';
+  $('rtds-p24').hidden=!chassis;
   const hvRoute=parseTeachingRoute(location.hash)?.lesson==='hv'&&state.variantId==='gtfpi-v2';
   const outputRoute=parseTeachingRoute(location.hash)?.lesson==='digitalOutput'&&state.variantId==='gtdo-v2';
   const digitalRoute=parseTeachingRoute(location.hash)?.lesson==='digitalInput'&&state.variantId==='gtdi-v2';
-  const lesson=contextActivated?(extraLesson|| (hvRoute?'hv':outputRoute?'digitalOutput':digitalRoute?'digitalInput':lessonForHardware(state.variantId))):null,shown=active&&lesson;
+  const lesson=contextActivated&&!chassis?(extraLesson|| (hvRoute?'hv':outputRoute?'digitalOutput':digitalRoute?'digitalInput':lessonForHardware(state.variantId))):null,shown=active&&lesson;
   const sections={lightBench:'rtds-light-bench',blackbox:'rtds-blackbox',gtsoc:'rtds-gtsoc',udp:'rtds-udp',aurora:'rtds-aurora',externalSync:'rtds-external-sync',networks:'rtds-three-networks',gtaoScope:'rtds-gtao-scope',gtaiLab:'rtds-analog-input',ioChain:'rtds-io-chain',hv:'rtds-hv-panel',gtfpi:'rtds-gtfpi-protection',digitalOutput:'rtds-digital-output',digitalInput:'rtds-digital-input',gtnetX2:'rtds-chapter-5b',gtnetV3:'rtds-chapter-5a',gbhV2:'rtds-chapter-4b',gbh:'rtds-chapter-4a',irc:'rtds-chapter-3',one:'rtds-chapter-2c',light:'rtds-chapter-2b',analog:'rtds-analog-lesson',power:'rtds-power-lesson',cabinet:'rtds-chapter-1a',cabinetV1:'rtds-chapter-1b'};
   for(const [key,id]of Object.entries(sections))$(id).hidden=!shown||key!==lesson;
   $('rtds-chapter-2a').hidden=!shown||lesson!=='analog';
@@ -131,10 +142,15 @@ export function initRtdsGallery(onMode){
  async function applyRoute(){
   const token=++routeGeneration,interaction=routeInteraction,hash=location.hash,route=parseTeachingRoute(hash);
   mode(galleryModeFromHash(hash));if(!active)return;
+  if(route?.lesson==='chassis'){const out=$('rtds-p24-result');delete out.dataset.status;out.textContent='选一个口，在模型中定位。只演示类别，不连接真实设备。';}
   if(route){initialized=true;initialLoad=selectVariant(route.hardware,{teach:true});await initialLoad;}
   else if(!initialized){initialized=true;initialLoad=selectVariant(state.variantId,{teach:false});await initialLoad;}
   await navigationReady;
   if(token!==routeGeneration||hash!==location.hash||!active)return;
+  if(route?.lesson==='chassis'){
+   if(interaction===routeInteraction){pose('front');$('rtds-viewer-region').scrollIntoView({block:'start',behavior:'instant'});$('rtds-p24-heading').focus({preventScroll:true});}
+   return;
+  }
   if(interaction===routeInteraction&&route?.group){selectGroup(route.group);const target=$('rtds-group-list').querySelector(`[data-group="${route.group}"]`);if(target){target.scrollIntoView({block:'center',behavior:'instant'});target.focus({preventScroll:true});}return;}
   if(interaction===routeInteraction&&route?.chapter==='2a'){selectGroup('gtio');$('rtds-chapter-2a').scrollIntoView({block:'start',behavior:'instant'});$('novacor-connections-heading').focus({preventScroll:true});return;}
   if(interaction===routeInteraction&&route?.lesson&&!hash.startsWith('#rtds-hardware-')){if(route.lesson==='analog')selectGroup('analogue');if(route.lesson==='power')selectGroup('power');openTeaching(route.lesson);}

@@ -4,6 +4,7 @@ export function lessonForHardware(id){return id==='gtfpi-v2'?'gtfpi':id==='gtnet
 export function hardwareHash(id){return '#rtds-hardware-'+id;}
 export function lessonHash(lesson){return {lightBench:'#rtds-light-bench',blackbox:'#rtds-blackbox',gtsoc:'#rtds-gtsoc',udp:'#rtds-udp',aurora:'#rtds-aurora',externalSync:'#rtds-external-sync',networks:'#rtds-three-networks',gtaoScope:'#rtds-gtao-scope',gtaiLab:'#rtds-analog-input',ioChain:'#rtds-io-chain',hv:'#rtds-hv-panel',gtfpi:'#rtds-gtfpi-protection',digitalOutput:'#rtds-digital-output',digitalInput:'#rtds-digital-input',gtnetX2:'#rtds-chapter-5b',gtnetV3:'#rtds-chapter-5a',gbhV2:'#rtds-chapter-4b',gbh:'#rtds-chapter-4a',irc:'#rtds-chapter-3',one:'#rtds-chapter-2c',light:'#rtds-chapter-2b',analog:'#rtds-analog',power:'#rtds-power',cabinet:'#rtds-chapter-1a',cabinetV1:'#rtds-chapter-1b'}[lesson]||'#rtds';}
 export function parseTeachingRoute(hash){
+ if(hash==='#rtds-presentation-24')return {hardware:'novacor-2.0',lesson:'chassis'};
  if(['#rtds-presentation-38','#rtds-presentation-39','#rtds-light-bench'].includes(hash))return {hardware:'novacor-light',lesson:'lightBench'};
  if(['#rtds-presentation-37','#rtds-blackbox'].includes(hash))return {hardware:'gtsoc-v2',lesson:'blackbox'};
  if(['#rtds-presentation-36','#rtds-gtsoc'].includes(hash))return {hardware:'gtsoc-v2',lesson:'gtsoc'};
