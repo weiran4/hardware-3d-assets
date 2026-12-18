@@ -38,3 +38,20 @@ test('APS 1000 left grips are actual openings in the shell, with returns behind 
   }
  }finally{dispose();}
 });
+
+test('APS 1000 tall upper grille and screen retain photo-backed spacing above distinct lower controls',()=>{
+ const {group,dispose}=createAps1000Exterior();
+ try{
+  const bounds=name=>new Box3().setFromObject(group.getObjectByName(name));
+  const vent=bounds('vent-recess'),bezel=bounds('touchscreen-bezel'),glass=bounds('touchscreen-glass');
+  assert.ok(bounds('control-fascia').max.y-vent.max.y>.014,'front graphics need an unobstructed metal header above grille');
+  const ventTop=vent.max.y,screenTop=bezel.max.y,gap=bezel.min.x-vent.max.x;
+  assert.ok(ventTop>.058 && Math.abs(ventTop-screenTop)<.005,'grille and screen start together near the top');
+  assert.ok(gap>.017 && gap<.032,'visible metal separates the front openings');
+  assert.ok(glass.getSize(new Vector3()).y/bezel.getSize(new Vector3()).y>.88,'slim bezel surrounds full-height touchscreen');
+  const cx=name=>bounds(name).getCenter(new Vector3()).x;
+  assert.ok(Math.abs(cx('circular-usb-bezel')-.045)<.006);
+  assert.ok(Math.abs(cx('black-rotary-selector')-.127)<.005);
+  assert.ok(Math.abs(cx('amber-rocker-switch')-.178)<.005);
+ }finally{dispose();}
+});

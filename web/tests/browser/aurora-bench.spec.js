@@ -25,6 +25,7 @@ for(const width of [1280,390])test('course34 detached APS 1000 exterior '+width,
  await expect(s).toHaveAttribute('data-exterior-model','aps1000-front-exterior');
  await expect(s).toHaveAttribute('data-view','overview');
  await expect(b.getByRole('link',{name:'APS 1000 厂家实物照片'})).toHaveAttribute('href',/SPS-TD-APS-Overview.*#page=1$/);
+ await expect(b.getByRole('link',{name:'实验室正面实拍'})).toHaveAttribute('href',/PMC12274869\/figure\/f0125\/$/);
  await expect(b.locator('.aurora-exterior-note')).toContainText('不连接接线示意');
  await expect(view).toHaveAttribute('aria-pressed','false');
  await b.locator('[data-aurora-connect]').click();

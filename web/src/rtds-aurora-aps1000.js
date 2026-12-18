@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+export const APS_1000_LAB_PHOTO_URL = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12274869/figure/f0125/';
 export const APS_1000_PHOTO_URL = 'https://www.spsimulation.com/uploads/documents/SPS-TD-APS-Overview-ver03-a25cf.pdf#page=1';
 
 // Photo-backed exterior only. Manufacturer envelope: 483 × 178 × 650 mm.
@@ -54,11 +55,11 @@ export function createAps1000Exterior() {
  const leftWall=solid(sideShell,.0028,cover,-.2375,0,-.3195,group,'perforated-left-shell');
  leftWall.rotation.y=-Math.PI/2;
  panel(500,182.5,994,358,8,.013,edge,-.014,group,'rolled-front-frame',.001);
- panel(500,187,994,297,2,.0016,seam,-.002,group,'front-inset-perimeter');
- panel(500,186.5,984,292,2,.0013,fascia,-.0006,group,'control-fascia');
+ panel(500,175,994,321,2,.0016,seam,-.002,group,'front-inset-perimeter');
+ panel(500,175,984,315,2,.0013,fascia,-.0006,group,'control-fascia');
  // IEC mounting details are not inferred: only these photo-visible feet.
  for(const cx of [65,915])panel(cx,361,28,8,2,.019,black,-.038);
- const pins=[[62,55],[947,55],[63,318],[949,315],[28,105],[28,272],[557,157],[908,159],[926,270],[975,267]];
+ const pins=[[62,30],[947,30],[63,318],[949,315],[28,105],[28,272],[522,144],[546,144],[900,144],[919,281],[975,267]];
  for(const [cx,cy] of pins){
   cylinder(cx===28?.0058:.0032,.0017,steel,cx,cy,.0017,group,16);
   cylinder(cx===28?.0048:.0026,.0019,nickel,cx,cy,.0028,group,16);
@@ -94,48 +95,48 @@ export function createAps1000Exterior() {
   geoBox(.031,.005,.0052,steel,0,-.023,-.007,gr,'lower-pull-return');
  }
 
- panel(310,178,453,193,3,.004,shade,-.001,group,'vent-recess');
- const louvers=sub('left-air-vent-louvers');louvers.position.set(x(310),0,0);
+ panel(298,162,435,219,3,.004,shade,-.001,group,'vent-recess');
+ const louvers=sub('left-air-vent-louvers');louvers.position.set(x(298),0,0);
  for(let i=0;i<5;i++){
-  const cy=100+i*37,louver=sub('formed-horizontal-louver',louvers);
+  const cy=72+i*44,louver=sub('formed-horizontal-louver',louvers);
   // Extrude side cross-section along X; sloped outer skirt is real geometry.
   const profile=new THREE.Shape();
   profile.moveTo(-.001,.006);profile.lineTo(.007,.006);profile.lineTo(.012,-.004);
   profile.lineTo(.011,-.006);profile.lineTo(.001,-.005);profile.closePath();
-  const slat=solid(profile,wx(450),ventPaint,-wx(225),y(cy),0,louver);
+  const slat=solid(profile,wx(432),ventPaint,-wx(216),y(cy),0,louver);
   slat.rotation.y=-Math.PI/2;
   // The extrusion's side-profile is mirrored when rotated: near lip +Z.
-  slat.position.x=wx(225);
+  slat.position.x=wx(216);
   slat.position.z=.0128;
-  geoBox(wx(448),.0026,.0010,ventFace,0,y(cy)-.0055,.0022,louver);
-  geoBox(wx(448),.0030,.0010,steel,0,y(cy)+.005,.013,louver);
+  geoBox(wx(430),.0026,.0010,ventFace,0,y(cy)-.0055,.0022,louver);
+  geoBox(wx(430),.0030,.0010,steel,0,y(cy)+.005,.013,louver);
  }
 
- panel(734,159,315,157,2,.0014,lcdBezel,.0009,group,'touchscreen-bezel');
- panel(734,155,302,114,2,.00075,lcdGlass,.0022,group,'touchscreen-glass');
+ panel(719,143,312,180,2,.0014,lcdBezel,.0009,group,'touchscreen-bezel');
+ panel(719,143,301,170,2,.00075,lcdGlass,.0022,group,'touchscreen-glass');
  const rounds=sub('paired-lower-round-details');
- for(const cx of [488,540]){
+ for(const cx of [464,515]){
   const n=sub('round-detail',rounds);
-  cylinder(.0083,.003,black,cx,298,.0017,n);
-  torus(.0049,.0014,brass,cx,298,.0037,n);
-  cylinder(.0024,.0015,voidMat,cx,298,.0036,n,16);
+  cylinder(.0083,.003,black,cx,309,.0017,n);
+  torus(.0049,.0014,brass,cx,309,.0037,n);
+  cylinder(.0024,.0015,voidMat,cx,309,.0036,n,16);
  }
  const usb=sub('circular-usb-bezel');
- cylinder(.0135,.0028,steel,618,287,.0016,usb);
- cylinder(.0101,.0015,edge,618,287,.0032,usb);
- panel(618,287,32,13,2,.0015,voidMat,.0042,usb);
- panel(617,288,22,4,1,.0008,fascia,.00575,usb);
- cylinder(.002,.0009,shade,667,285,.0016,group,14);
- panel(705,288,39,27,3,.0042,green,.0015,group,'green-square-button',.001);
+ cylinder(.0135,.0028,steel,593,297,.0016,usb);
+ cylinder(.0101,.0015,edge,593,297,.0032,usb);
+ panel(593,297,32,13,2,.0015,voidMat,.0042,usb);
+ panel(592,298,22,4,1,.0008,fascia,.00575,usb);
+ cylinder(.002,.0009,shade,646,296,.0016,group,14);
+ panel(680,298,39,27,3,.0042,green,.0015,group,'green-square-button',.001);
  const knob=sub('black-rotary-selector');
- cylinder(.0178,.006,shade,785,289,.003,knob);
- cylinder(.0162,.013,black,785,289,.010,knob,40);
- torus(.0151,.0007,shade,785,289,.0170,knob);
- cylinder(.0013,.0007,nickel,802,304,.0178,knob,12);
+ cylinder(.0178,.006,shade,764,299,.003,knob);
+ cylinder(.0162,.013,black,764,299,.010,knob,40);
+ torus(.0151,.0007,shade,764,299,.0170,knob);
+ cylinder(.0013,.0007,nickel,781,314,.0178,knob,12);
  const mains=sub('amber-rocker-switch');
- panel(883,287,50,54,2,.0031,black,.001,mains);
- panel(883,287,36,43,5,.0044,amber,.0045,mains,'rocker',.001);
- panel(883,278,29,14,3,.00055,mat(0xf8962b),.0101,mains);
+ panel(868,298,50,54,2,.0031,black,.001,mains);
+ panel(868,298,36,43,5,.0044,amber,.0045,mains,'rocker',.001);
+ panel(868,289,29,14,3,.00055,mat(0xf8962b),.0101,mains);
 
  addPrint();
  let disposed=false;
@@ -150,12 +151,13 @@ export function createAps1000Exterior() {
    c.font=`${weight} ${s}px sans-serif`;c.fillStyle=color;c.textAlign=align;c.textBaseline='middle';c.fillText(str,a,b);
   };
   c.strokeStyle='#d27730';c.lineWidth=3;c.beginPath();
-  c.moveTo(158,49);c.lineTo(189,49);c.lineTo(189,55);c.lineTo(159,55);c.lineTo(159,61);c.lineTo(210,61);
-  c.moveTo(178,66);c.lineTo(213,66);c.lineTo(213,72);c.lineTo(178,72);c.stroke();
-  text('SPITZENBERGER',216,54,10,{weight:650});text('SPIES',216,67,10);
-  text('4-QUADRANT AMPLIFIER',370,59,9);text('APS 1000',537,57,14);
-  text('USB',618,252,8,{align:'center'});text('Output',702,251,8,{align:'center'});text('On/Off',702,261,8,{align:'center'});
-  text('Power',882,252,8,{align:'center'});
+  c.moveTo(158,22);c.lineTo(189,22);c.lineTo(189,28);c.lineTo(159,28);c.lineTo(159,34);c.lineTo(210,34);
+  c.moveTo(178,39);c.lineTo(213,39);c.lineTo(213,45);c.lineTo(178,45);c.stroke();
+  text('SPITZENBERGER',216,27,10,{weight:650});text('SPIES',216,40,10);
+  text('4-QUADRANT AMPLIFIER',370,32,9);text('APS 1000',530,30,14);
+  text('Monitor',490,283,8,{align:'center'});text('U',464,331,8,{align:'center'});text('I',515,331,8,{align:'center'});
+  text('USB',593,258,8,{align:'center'});text('Output',680,257,8,{align:'center'});text('On/Off',680,267,8,{align:'center'});
+  text('Power',868,259,8,{align:'center'});
   const print=own(new THREE.CanvasTexture(canvas));print.colorSpace=THREE.SRGBColorSpace;
   mesh(new THREE.PlaneGeometry(.483,.178),own(new THREE.MeshBasicMaterial({map:print,transparent:true,depthWrite:false})),0,0,.011);
   const screen=document.createElement('canvas');screen.width=720;screen.height=300;
@@ -169,6 +171,6 @@ export function createAps1000Exterior() {
   s.fillStyle='#2c5865';s.font='28px sans-serif';s.textAlign='center';s.fillText('STATIC DISPLAY',522,181);
   s.font='17px sans-serif';s.fillText('NO LIVE READOUT',522,216);
   const glass=own(new THREE.CanvasTexture(screen));glass.colorSpace=THREE.SRGBColorSpace;
-  mesh(new THREE.PlaneGeometry(wx(298),hy(110)),own(new THREE.MeshBasicMaterial({map:glass})),x(734),y(155),.00305);
+  mesh(new THREE.PlaneGeometry(wx(297),hy(166)),own(new THREE.MeshBasicMaterial({map:glass})),x(719),y(143),.00305);
  }
 }
