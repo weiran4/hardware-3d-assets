@@ -1,26 +1,50 @@
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 // Original photo-observed exterior only. No maker artwork/bitmap or physical connection metadata.
+export const front81150APhoto="https://www.bellnw.com/cdn/shop/products/KTA81150A.jpg?v=1668796085";
 export function create81150AExterior({width=.16}={}){
  const root=new THREE.Group();root.name='81150A-option002-visual-exterior';root.userData={referenceEnvelopeMm:[439,108,456],electricalCompatibility:'not-modeled',physicalHookups:false};
- const S=width/439;const palette={shell:0xb9bcb8,bumper:0x7b8589,face:0xd3d5c8,dark:0x3b484a,screen:0x102b2b,key:0xa6aca0,ink:0x283839,gold:0xbaa15c,silver:0xb7bec0,red:0xa97778,steel:0xa4a6a1,recess:0x171c1c,ivory:0xe3d8b6,well:0xb7b9aa,trim:0xc8cbbd,blueStrip:0x617887,redStrip:0xa96b6b};const materials={};
+ const S=width/439;const palette={shell:0xb9bcb8,bumper:0x7b8589,frontRubber:0x92999a,face:0xd3d5c8,dark:0x3b484a,screen:0x102b2b,key:0xa6aca0,ink:0x283839,gold:0xbaa15c,silver:0xb7bec0,red:0xa97778,steel:0xa4a6a1,recess:0x171c1c,ivory:0xe3d8b6,well:0xb7b9aa,trim:0xc8cbbd,blueStrip:0x617887,redStrip:0xa96b6b};const materials={};
  for(const[k,c]of Object.entries(palette))materials[k]=new THREE.MeshStandardMaterial({color:c,roughness:k==='gold'?.32:.63,metalness:k==='gold'?.7:k==='silver'?.55:0});
  function box(name,x,y,z,w,h,d,mat='face',round=0,parent=root){const geo=round?new RoundedBoxGeometry(w*S,h*S,d*S,2,round*S):new THREE.BoxGeometry(w*S,h*S,d*S);const o=new THREE.Mesh(geo,materials[mat]);o.name=name;o.position.set(x*S,y*S,z*S);parent.add(o);return o;}
  function cylinder(name,x,y,z,r,d,mat='silver',parent=root){const o=new THREE.Mesh(new THREE.CylinderGeometry(r*S,r*S,d*S,24),materials[mat]);o.name=name;o.rotation.x=Math.PI/2;o.position.set(x*S,y*S,z*S);parent.add(o);return o;}
  function ring(name,x,y,z,r,t,mat='gold',parent=root){const o=new THREE.Mesh(new THREE.TorusGeometry(r*S,t*S,6,24),materials[mat]);o.name=name;o.position.set(x*S,y*S,z*S);parent.add(o);return o;}
  function label(text,x,y,z,w,h,color='#283839',bg=null){if(typeof document==='undefined')return;const c=document.createElement('canvas');c.width=Math.max(96,Math.round(w*7));c.height=Math.max(32,Math.round(h*7));const ctx=c.getContext('2d');if(bg){ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height);}ctx.fillStyle=color;ctx.font=`${Math.round(c.height*.67)}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,c.width/2,c.height/2,c.width*.98);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const o=new THREE.Mesh(new THREE.PlaneGeometry(w*S,h*S),new THREE.MeshBasicMaterial({map:t,transparent:true}));o.position.set(x*S,y*S,z*S);o.name='original-type-'+text;root.add(o);}
  box('folded-case',0,0,-229,422,98,442,'shell',3);
- for(const z of [-449,-4]){box('bumper-top',0,48,z,439,12,14,'bumper',4);box('bumper-bottom',0,-48,z,439,12,14,'bumper',4);for(const x of [-213,213])box('bumper-side',x,0,z,13,104,14,'bumper',4);}
- box('front-face',0,0,-2,417,89,5,'face',2);
+ const rearBumperZ=-449;
+ box('bumper-top',0,48,rearBumperZ,439,12,14,'bumper',4);
+ box('bumper-bottom',0,-48,rearBumperZ,439,12,14,'bumper',4);
+ for(const x of [-213,213])box('bumper-side',x,0,rearBumperZ,13,104,14,'bumper',4);
+
+ // Same-model, dual-channel photograph: a continuous rounded surround, a
+ // shadowed face opening, and three groups of short ribs below the front lip.
+ function roundedOutline(path,w,h,r,y=0){
+  const l=-w*S/2,b=(y-h/2)*S,R=w*S/2,t=(y+h/2)*S,c=r*S;
+  path.moveTo(l+c,b);path.lineTo(R-c,b);path.quadraticCurveTo(R,b,R,b+c);
+  path.lineTo(R,t-c);path.quadraticCurveTo(R,t,R-c,t);path.lineTo(l+c,t);
+  path.quadraticCurveTo(l,t,l,t-c);path.lineTo(l,b+c);path.quadraticCurveTo(l,b,l+c,b);path.closePath();
+ }
+ const rim=new THREE.Shape();roundedOutline(rim,437,100,9,2);
+ const inset=new THREE.Path();roundedOutline(inset,417,85,2.6,0);rim.holes.push(inset);
+ const rimMesh=new THREE.Mesh(new THREE.ExtrudeGeometry(rim,{
+  depth:10*S,bevelEnabled:true,bevelThickness:1*S,bevelSize:1*S,bevelSegments:3,curveSegments:10
+ }),materials.frontRubber);
+ rimMesh.name='front-molded-perimeter';rimMesh.position.z=-9*S;root.add(rimMesh);
+ box('front-recess-shadow',0,0,-2.9,419,86,2,'dark',2);
+ box('front-face',0,0,-.9,415,84,2,'face',1);
+ box('front-lower-recess',0,-48,-8,397,5,9,'recess',1.5);
+ for(const x of [-192,-177,-162,-147,-132,-73,-58,-43,-28,-13,12,27,42,57,72,127,142,157,172,187]){
+  box('front-lower-rib',x,-50.5,-6,5.8,5,9,'frontRubber',.85);
+ }
  const left=new THREE.Shape();
- left.moveTo(-208*S,-43*S);left.lineTo(-65*S,-43*S);
- left.quadraticCurveTo(-48*S,-24*S,-51*S,2*S);
- left.quadraticCurveTo(-52*S,24*S,-68*S,43*S);
- left.lineTo(-208*S,43*S);left.closePath();
+ left.moveTo(-207*S,-41*S);left.lineTo(-63*S,-41*S);
+ left.quadraticCurveTo(-58*S,-24*S,-59*S,2*S);
+ left.quadraticCurveTo(-59*S,24*S,-66*S,41*S);
+ left.lineTo(-207*S,41*S);left.closePath();
  const instrumentPanel=new THREE.Mesh(new THREE.ExtrudeGeometry(left,{depth:2.4*S,bevelEnabled:false,curveSegments:10}),materials.dark);
  instrumentPanel.name='left-dark-instrument-panel';instrumentPanel.position.z=1*S;root.add(instrumentPanel);
- box('display-bezel',-144,9,3,88,65,3,'bumper',1);box('screen-unlit',-144,9,5,83,58,1,'screen');
- box('display-identity-badge',-144,38.5,5.8,88,7.5,1.3,'face',.5);label('Agilent Technologies',-166,39,6.7,42,3.9);label('81150A',-135,39,6.7,17,4.1,'#325d6d');label('120 MHz',-111,39,6.7,20,3.4);
+ box('display-bezel',-144,7,3,84,60,2,'recess',.8);box('screen-unlit',-144,7,4.2,81,57,.9,'screen');
+ box('display-identity-badge',-144,36.9,5.8,82,7.5,1.3,'face',.5);label('Agilent Technologies',-166,39,6.7,42,3.9);label('81150A',-135,39,6.7,17,4.1,'#325d6d');label('120 MHz',-111,39,6.7,20,3.4);
  // USB aperture and power switch on left, display soft keys bottom/right.
  box('front-usb-metal',-204,11,4,5,15,2,'silver');box('front-usb-throat',-204,11,5.2,3,11,1,'dark');box('power-switch',-204,-28,4,13,9,3,'key',1);label('⏻',-204,-28,6,8,6);
  for(let i=0;i<5;i++)box('display-softkey',-180+i*16,-37,4,11,6,3,'key',1);
@@ -58,10 +82,14 @@ export function create81150AExterior({width=.16}={}){
  switchWell('advanced-mode-well',154.5,17,[[0,35,'Mod'],[0,22,'Sweep'],[0,9,'Burst']]);
  switchWell('utility-column-well',188,17,[[0,35,'Store/Recall'],[0,22,'Utility'],[0,9,'Help']]);
  // The connector strip is a physical recess; sockets and colored group tags remain decorative.
- box('connector-strip-recess',93,-32,2.7,224,28,1.3,'trim',2);
+ box('connector-strip-recess',93,-31,2.7,224,21,1.3,'trim',2);
  for(let i=0;i<9;i++){
-  const x=-10+i*26,bank=i===0?'external':i<5?1:2;
-  const p=new THREE.Group();p.name=`visual-bnc-${i+1}`;p.userData={visualBnc:true,selectable:false,role:'exterior-only',visualBank:bank};root.add(p);
+  const x=-10+i*26,bank=i===0?'external':i<5?1:2, visualChannel=i===0?null:i<5?2:1;
+  const p=new THREE.Group();p.name=`visual-bnc-${i+1}`;p.userData={visualBnc:true,selectable:false,role:'exterior-only',visualBank:bank,visualChannel};root.add(p);
+  if(visualChannel){const accent=visualChannel===2?'blueStrip':'redStrip';
+   box('color-panel-tab',x,-26,3.5,12.1,11,1.1,accent,1,p);
+   ring('colored-panel-collar',x,-33,4.1,6.45,1.35,accent,p);
+  }
   cylinder('bnc-hex-base',x,-33,4,5.9,3,'gold',p);cylinder('bnc-dark-recess',x,-33,6,4.4,2,'dark',p);
   ring('bnc-shell-rim',x,-33,9,4.7,.9,'gold',p);ring('bnc-inner-insulator',x,-33,8,2.9,.6,'face',p);
   for(const sign of [-1,1])box('bnc-lock-pin',x+sign*5,-33,8,1.8,2.2,2.5,'gold',0,p);

@@ -9,7 +9,7 @@ import {buildMoxaExterior,moxaReference} from './rtds-light-moxa.js';
 import {createOpticalSfpExterior} from './rtds-light-optical-sfp.js';
 import {createCopperSfpExterior} from './rtds-light-copper-sfp.js';
 import {createDell7080,dell7080Photo,dell7080Ports} from './rtds-udp-dell.js';
-import {create81150AExterior} from './rtds-gtai-81150a.js';
+import {create81150AExterior,front81150APhoto} from './rtds-gtai-81150a.js';
 import {buildWinfordExterior,winfordReference} from './rtds-light-winford.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 
@@ -312,7 +312,7 @@ export async function createLightBenchScene(container,project){
   const ports=link.cloneNode();ports.href=dell7080Ports;ports.textContent=' · Dell 接口资料 ';refs.append(ports);continue;
  }if(kind==='generator'){
   link.href=generatorReference.photo;link.textContent='Agilent 81150A Option 002 同型号实物照片';link.target='_blank';link.rel='noopener noreferrer';refs.append(link);
-  const guide=link.cloneNode();guide.href=generatorReference.document;guide.textContent=' · 厂家快速指南';refs.append(guide);continue;
+  const front=link.cloneNode();front.href=front81150APhoto;front.textContent=' · 双通道正面实拍';refs.append(front);const guide=link.cloneNode();guide.href=generatorReference.document;guide.textContent=' · 厂家快速指南';refs.append(guide);continue;
  }link.href=kind==='scope'?ds1054zFrontPhoto:'https://knowledge.rtds.com/hc/en-us/articles/'+sources[kind][1];link.textContent=kind==='scope'?'Rigol DS1054Z 同型号正面实物照（Reichelt）':sources[kind][0]+' 官方资料 ';link.target='_blank';link.rel='noopener';refs.append(link);if(kind==='scope'){const face=link.cloneNode();face.href=ds1054zStraightPhoto;face.textContent=' · 正面实拍对照';refs.append(face);const alt=link.cloneNode();alt.href=ds1054zDatasheet;alt.textContent=' · Rigol 系列规格表';refs.append(alt);}}toolbar.append(refs);
  if(photoSlots.some(slot=>photoAssets.errors[slot.kind])){const retry=document.createElement('button');retry.textContent='重试外观模型';retry.onclick=()=>{for(const kind of new Set(photoSlots.map(slot=>slot.kind))){if(!photoAssets.errors[kind])continue;leases.get(kind)?.release();leases.delete(kind);delete photoAssets.errors[kind];delete photoAssets.assets[kind];requestPhotoAsset(kind,true);}rebuild();};toolbar.append(retry);}
  const all=document.createElement('button');all.textContent='查看全部';all.onclick=()=>{focusedDevice=null;fit();};toolbar.append(all);

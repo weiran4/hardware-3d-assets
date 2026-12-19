@@ -8,6 +8,12 @@ for (const width of [1280,390]) test('81150A rear photo view preserves GTAI stat
  await lab.getByRole('button',{name:'正确三线',exact:true}).click();
  await stage.scrollIntoViewIfNeeded();
  await expect(stage).toHaveAttribute('data-wires','3');
+ await expect(lab.getByRole('link',{name:'同型号双通道正面实物照'})).toHaveAttribute('href',/bellnw.com.*KTA81150A/);
+ if(process.env.B42_QA)await stage.screenshot({path:'/tmp/gtai-81150a-main-'+width+'.png'});
+ await lab.getByRole('button',{name:'看 81150A 正面'}).click();
+ await expect(stage).toHaveAttribute('data-rendered-view','front');
+ await expect(stage.locator('.gtai-labels')).toBeHidden();
+ if(process.env.B42_QA)await stage.screenshot({path:'/tmp/gtai-81150a-front-'+width+'.png'});
  await lab.getByRole('button',{name:'看 81150A 背板'}).click();
  await stage.scrollIntoViewIfNeeded();
  await expect(stage).toHaveAttribute('data-view','rear');

@@ -32,3 +32,15 @@ test('81150A front reconstructs the asymmetric 13+3 switch layout and double ban
  assert.deepEqual(jacks.map(j=>j.userData.visualBank),['external',1,1,1,1,2,2,2,2]);
  assert.ok(jacks.every(j=>j.userData.selectable===false));
 });
+
+test('photo-backed molded fascia is continuous and the lower lip is segmented',()=>{
+ const unit=create81150AExterior(), rim=unit.getObjectByName('front-molded-perimeter');
+ assert.equal(rim?.geometry.parameters.shapes.holes.length,1);
+ assert.equal(unit.children.filter(n=>n.name==='front-lower-rib').length,20);
+ assert.ok(unit.getObjectByName('front-lower-recess'));
+ assert.equal(unit.children.filter(n=>n.name==='bumper-top').length,1,'only the rear retains separate strips');
+ const jacks=Array.from({length:9},(_,i)=>unit.getObjectByName('visual-bnc-'+(i+1)));
+ assert.ok(!jacks[0].getObjectByName('colored-panel-collar'));
+ for(const p of jacks.slice(1))assert.ok(p.getObjectByName('colored-panel-collar'));
+ assert.deepEqual(jacks.map(p=>p.userData.visualChannel),[null,2,2,2,2,1,1,1,1]);
+});
