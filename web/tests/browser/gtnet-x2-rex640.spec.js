@@ -7,6 +7,7 @@ for(const width of [1280,390])test(`P32 REX640 photo specimen ${width}`,async({p
  const focus=root.locator('[data-x2-rex640-focus]'), back=root.locator('[data-sel421-reset]'), play=root.locator('#gtnet-x2-play');
  await expect(stage).toHaveAttribute('data-loaded','true');
  await expect(stage).toHaveAttribute('data-rex640','overview');
+ await stage.screenshot({path:`screenshots/P32-ABB-REX640-overview-${width}.png`,style:'.network-labels, [data-x2-rex640-caption] { visibility: hidden !important; }'});
  await expect(root.locator('[data-x2-rex640-photo]')).toHaveAttribute('href',/#page=43$/);
  const anchors=await stage.getAttribute('data-ied-anchors');
  await play.click();

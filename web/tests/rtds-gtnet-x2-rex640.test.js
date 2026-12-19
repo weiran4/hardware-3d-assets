@@ -36,3 +36,19 @@ test('photo-matched REX640 light terminal blocks have four banks of recessed ope
   }
  }
 });
+
+test('LHMI matches ABB figure 02 with recessed glass, two upper plots and one lower plot',()=>{
+ const root=buildRex640Exterior();root.updateMatrixWorld(true);
+ const display=root.getObjectByName('separate-lhmi'), face=display.getObjectByName('LHMI face');
+ const plots=display.children.filter(x=>x.name==='phasor plot');
+ assert.equal(face.geometry.parameters.shapes?.holes?.length,2,'separate physical openings for screen and home button');
+ assert.equal(plots.length,3);
+ assert.equal(plots.filter(x=>x.position.y>0).length,2);
+ assert.equal(plots.filter(x=>x.position.y<0).length,1);
+ assert.ok(Math.abs(plots.find(x=>x.position.y<0).position.x)<.001);
+ const glass=display.getObjectByName('static phasor view');
+ const front=face.position.z+face.geometry.parameters.options.depth;
+ assert.ok(front-glass.position.z>.001);
+ assert.ok(display.getObjectByName('LHMI upper mounting clip'));
+ assert.ok(display.getObjectByName('LHMI lower mounting clip'));
+});

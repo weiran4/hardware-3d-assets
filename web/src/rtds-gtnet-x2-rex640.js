@@ -94,23 +94,34 @@ export function buildRex640Exterior(own=x=>x){
    }
   }
  }
- box([.143,.108,.027],[0,0,.001],seam,'LHMI side shell',display);
- box([.153,.123,.004],[0,0,.017],steel,'LHMI perimeter',display);
- box([.149,.119,.002],[0,0,.0196],white,'LHMI face',display);
- box([.117,.069,.0015],[0,.006,.021],black,'display bevel',display);
- box([.113,.065,.0007],[0,.006,.0219],lcd,'static phasor view',display);
- box([.113,.0065,.0007],[0,.035,.02235],slate,'top status header',display);
- const ring=own(new THREE.RingGeometry(.011,.01145,28));
- for(const [x,y] of [[-.035,.011],[0,.002],[.035,.011]]){
-  mesh(ring,[x,y,.0228],slate,'phasor plot',display);
+ // The separate frame follows ABB figure 02: a thin metal perimeter,
+ // light faceplate, inset screen and a separate circular Home opening.
+ box([.139,.100,.027],[-.004,0,.001],seam,'LHMI recessed body',display);
+ box([.007,.083,.011],[-.072,0,.004],graphite,'LHMI side retainer',display);
+ box([.008,.012,.014],[-.073,.045,.004],graphite,'LHMI upper mounting clip',display);
+ box([.008,.012,.014],[-.073,-.045,.004],graphite,'LHMI lower mounting clip',display);
+ box([.153,.123,.004],[0,0,.016],steel,'LHMI perimeter',display);
+ const face=rectangle(0,0,.150,.120,THREE.Shape);
+ face.holes.push(rectangle(0,.005,.111,.067,THREE.Path));
+ const home=new THREE.Path();home.absarc(0,-.044,.0053,0,Math.PI*2,true);
+ face.holes.push(home);
+ mesh(own(new THREE.ExtrudeGeometry(face,{depth:.003,bevelEnabled:false})),[0,0,.018],white,'LHMI face',display);
+ box([.111,.067,.001],[0,.005,.0188],black,'display recess surround',display);
+ box([.107,.062,.0007],[0,.005,.0195],lcd,'static phasor view',display);
+ box([.107,.0068,.0005],[0,.033,.01995],graphite,'top status header',display);
+ for(const [x,y] of [[-.032,.013],[.032,.013],[0,-.015]]){
+  mesh(own(new THREE.RingGeometry(.009,.0096,28)),[x,y,.0200],slate,'phasor plot',display);
   for(const [a,m] of [[-1.3,red],[.6,blue],[2.9,graphite]]){
-   const line=box([.012,.0007,.0006],[x+Math.cos(a)*.0059,y+Math.sin(a)*.0059,.0231],m,'vector',display);
+   const line=box([.0093,.00065,.0003],[x+Math.cos(a)*.0046,y+Math.sin(a)*.0046,.0200],m,'vector',display);
    line.rotation.z=a;
   }
-  for(let k=0;k<3;k++)box([.016-k*.0017,.00055,.00055],[x,y-.015-k*.003,.0228],slate,'data line',display);
+  for(let k=0;k<3;k++)box([.013-k*.0013,.00055,.00025],[x,y-.0125-k*.0024,.0200],slate,'data line',display);
  }
- circle(.005,.0008,[0,-.042,.021],black,'home button',display);
- box([.0032,.0028,.0005],[0,-.042,.0216],white,'home icon',display);
+ for(const [x,y] of [[0,.019],[-.034,-.014],[.034,-.014]]){
+  for(let k=0;k<4;k++)box([.024-k*.0013,.00055,.00027],[x,y-k*.0024,.0200],slate,'readout row',display);
+ }
+ circle(.0048,.001,[0,-.044,.0193],black,'home button',display);
+ box([.0032,.0028,.00035],[0,-.044,.020],white,'home icon',display);
  // Small graphic mark; the screen and all surface detail are original geometry.
  for(let i=0;i<3;i++)for(let j=0;j<2;j++)box([.0021,.0052,.0007],[.054+i*.0042+j*.0017,.049,.021],red,'display maker mark',display);
  return root;
