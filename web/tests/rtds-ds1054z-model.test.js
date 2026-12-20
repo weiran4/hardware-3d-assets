@@ -53,3 +53,23 @@ test('Photographed DS1054Z face has asymmetric framing and four separated channe
  assert.ok(new Box3().setFromObject(get('button-help')).min.y>new Box3().setFromObject(get('button-print')).max.y);
  owned.forEach(object=>object.dispose());
 });
+
+test('DS1054Z photo-matched lower molding retains a real power-bay opening and fixed coax anchors',()=>{
+ const {group,signal,shield,owned}=scene.createDS1054Z();
+ const mm=.00078;
+ const frame=group.getObjectByName('chamfered-front-fascia');
+ const shell=group.getObjectByName('continuous-lower-molding');
+ assert.ok(shell,'lower controls share a formed molding');
+ const geometry=shell.geometry.parameters.shapes;
+ assert.equal(geometry.holes.length,1,'power well is cut through the raised trim');
+ for(const ch of [1,2,3,4]){
+  const curves=group.getObjectByName('ch'+ch+'-pocket').geometry.parameters.shapes.curves;
+  assert.ok(curves.filter(c=>c.type==='QuadraticBezierCurve').length>=4,'the connector seat has four rounded transitions');
+ }
+ assert.ok(frame.geometry.parameters.shapes.curves.some(c=>c.type==='QuadraticBezierCurve'),'outer corners follow the molded curves');
+ const b=new Box3().setFromObject(shell);
+ assert.ok(b.min.x < -143*mm && b.max.x > 143*mm && b.max.y < -25*mm);
+ assert.deepEqual(signal.toArray(),[19*mm,-54*mm,13.8*mm]);
+ assert.deepEqual(shield.toArray(),[14*mm,-54*mm,13.3*mm]);
+ owned.forEach(object=>object.dispose());
+});

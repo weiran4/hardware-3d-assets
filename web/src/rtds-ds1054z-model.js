@@ -21,10 +21,27 @@ export function createDS1054Z(){
  function box(w,h,d,x,y,z,m,parent=group,name){
   const o=add(new THREE.BoxGeometry(w*S,h*S,d*S),m,parent,name);o.position.copy(v(x,y,z));return o;
  }
+ function extrude(shape,rear,front,bevel,m,parent,name,curveSegments=1){
+  const g=new THREE.ExtrudeGeometry(shape,{depth:(front-rear-2*bevel)*S,steps:1,bevelEnabled:bevel>0,bevelThickness:bevel*S,bevelSize:bevel*S,bevelSegments:2,curveSegments});
+  const o=add(g,m,parent,name);o.position.z=(rear+bevel)*S;return o;
+ }
  function slab(points,rear,front,bevel,m,parent=group,name){
   const s=new THREE.Shape();points.forEach(([x,y],i)=>s[i?'lineTo':'moveTo'](x*S,y*S));s.closePath();
-  const g=new THREE.ExtrudeGeometry(s,{depth:(front-rear-2*bevel)*S,steps:1,bevelEnabled:bevel>0,bevelThickness:bevel*S,bevelSize:bevel*S,bevelSegments:2,curveSegments:1});
-  const o=add(g,m,parent,name);o.position.z=(rear+bevel)*S;return o;
+  return extrude(s,rear,front,bevel,m,parent,name);
+ }
+ function contour(path,commands){
+  for(const [command,...args] of commands)path[command](...args.map(n=>n*S));
+  path.closePath();
+  return path;
+ }
+ function roundedFrame(left,right,bottom,top,radius){
+  return contour(new THREE.Shape(),[
+   ['moveTo',left+radius,top],['lineTo',right-radius,top],
+   ['quadraticCurveTo',right,top,right,top-radius],['lineTo',right,bottom+radius],
+   ['quadraticCurveTo',right,bottom,right-radius,bottom],['lineTo',left+radius,bottom],
+   ['quadraticCurveTo',left,bottom,left,bottom+radius],['lineTo',left,top-radius],
+   ['quadraticCurveTo',left,top,left+radius,top]
+  ]);
  }
  function chamfer(x,y,w,h,c,rear,front,b,m,parent,name){
   const l=x-w/2,r=x+w/2,t=y+h/2,d=y-h/2;
@@ -45,9 +62,27 @@ export function createDS1054Z(){
   for(let i=0;i<9;i++)box(1.4,1.6,44,side*154,19-i*3.1,-48,black);
   chamfer(side*97,-75,39,8,3,-35,5,1.2,ivory,group,side<0?'foot-L':'foot-R');
  }
- slab([[-144,73],[-154,63],[-154,-64],[-145,-73],[144,-73],[153,-63],[153,62],[143,73]],-17,-1,2.5,ivory,group,'chamfered-front-fascia');
- slab([[-144,70],[-151,61],[-151,-62],[-144,-70],[137,-70],[147,-60],[150,54],[141,69]],-2,2,1.2,pale,group,'main-face');
- slab([[-17,-50],[3,-36],[134,-35],[151,-29],[150,-62],[140,-68],[7,-68],[-9,-58]],.8,3.4,.45,inset,group,'offset-lower-bnc-bay');
+ extrude(roundedFrame(-154,153,-73,73,7),-17,-1,2.5,ivory,group,'chamfered-front-fascia',7);
+ extrude(roundedFrame(-151,150,-70,70,5.5),-2,2,1.2,pale,group,'main-face',6);
+ // The photographed lower surround is one continuous molding: the left power
+ // pocket is open through it, and the top edge sweeps into the four BNC wells.
+ const trim=contour(new THREE.Shape(),[
+  ['moveTo',-151,-43],['quadraticCurveTo',-149,-41,-143,-41],
+  ['lineTo',-25,-41],['quadraticCurveTo',-16,-41,-9,-46],
+  ['lineTo',-2,-53],['lineTo',7,-46],['lineTo',-12,-42],['lineTo',4,-34],
+  ['lineTo',132,-34],['quadraticCurveTo',142,-35,146,-27],
+  ['lineTo',150,-27],['lineTo',150,-62],['quadraticCurveTo',149,-70,141,-70],
+  ['lineTo',-145,-70],['quadraticCurveTo',-151,-70,-151,-64]
+ ]);
+ const powerOpening=[
+  ['moveTo',-139,-47],['lineTo',-28,-47],['quadraticCurveTo',-23,-47,-20,-50],
+  ['lineTo',-11,-63],['lineTo',-139,-63],['quadraticCurveTo',-144,-63,-144,-59],
+  ['lineTo',-144,-52],['quadraticCurveTo',-144,-47,-139,-47]
+ ];
+ trim.holes.push(contour(new THREE.Path(),powerOpening));
+ extrude(trim,1.8,4.12,.54,ivory,group,'continuous-lower-molding',5);
+ const powerWell=contour(new THREE.Shape(),powerOpening);
+ extrude(powerWell,1.5,2.9,.25,inset,group,'power-usb-recess',5);
 
  // Rear coordinates face the photograph, so +X is the viewer's right there.
  const rear=new THREE.Group();rear.name='ds1054z-photographed-rear';rear.rotation.y=Math.PI;
@@ -95,7 +130,7 @@ export function createDS1054Z(){
 
  // Recessed left display, side softkey banks and lower power/USB pocket.
  const fascia=material(0xcdcbc4),keyOutline=material(0x85877e),wellShade=material(0x9c998f);
- chamfer(-52,12,169,105,4,1,5,1,inset,group,'screen-pocket');
+ chamfer(-52,12,169,105,4,1,5,1,fascia,group,'screen-pocket');
  chamfer(-52,12,158,91,2,4,6,.4,black,group,'screen-bezel');
  chamfer(-52,12,153.5,84.5,1.5,5.9,6.45,.1,glass,group,'screen-glass');
  function softkey(x,y,side,name,bright=false,h=7){
@@ -108,8 +143,6 @@ export function createDS1054Z(){
  softkey(-143,-28,1,'softkey-scroll-up-left',true,6);
  softkey(-143,-36,1,'softkey-scroll-down-left',true,6);
  for(let i=0;i<8;i++)softkey(41,55-i*11.8,-1,`softkey-right-${i}`,i===0||i===7);
- slab([[-143,-48],[-139,-45],[-42,-45],[-27,-64],[-141,-66]],1,3.4,.6,wellShade,group,'power-usb-recess');
- slab([[-141,-50],[-137,-48],[-43,-48],[-32,-62],[-140,-63]],3.2,3.65,.22,fascia);
  chamfer(-130,-57,14,9,1.5,2.5,5.6,.6,pale,group,'power');
  box(5,13,2.1,-116,-56,4.9,steel,group,'USB-A');
  box(3.3,10,1.1,-116,-56,6,black);
@@ -155,9 +188,16 @@ export function createDS1054Z(){
  const channelX=[19,53,87,121];
  for(let i=0;i<4;i++){
   const x=channelX[i],y=-54;
-  const outline=[[-9,12],[10,12],[14,9],[14,-9],[10,-12],[-10,-12],[-13,-8],[-13,7]];
-  slab(outline.map(([a,b])=>[x+a,y+b]),3.1,4.55,.7,wellShade,group,`ch${i+1}-pocket`);
-  slab(outline.map(([a,b])=>[x+a*.9,y+b*.89]),4.1,5,.35,fascia);
+  const seat=(scale)=>contour(new THREE.Shape(),[
+   ['moveTo',-7,12],['quadraticCurveTo',0,13,8,12],
+   ['quadraticCurveTo',12,12,13.2,7],
+   ['quadraticCurveTo',15,0,13,-7],
+   ['quadraticCurveTo',12,-12,6,-12],
+   ['lineTo',-6,-12],['quadraticCurveTo',-12,-12,-13,-7],
+   ['quadraticCurveTo',-14.5,0,-13,7],['quadraticCurveTo',-12,12,-7,12]
+  ].map(([command,...points])=>[command,...points.map((a,j)=>(j%2?y:x)+a*scale)]));
+  extrude(seat(1),3.1,4.75,.7,inset,group,`ch${i+1}-pocket`,4);
+  extrude(seat(.92),4.1,5,.35,fascia,group,undefined,4);
   const strip=box(2.6,8.5,.75,x-13,y+7,5.2,channelColors[i]);strip.rotation.z=.22;
   const p=new THREE.Group();p.name=`CH${i+1}`;p.position.copy(v(x,y,6));group.add(p);
   cylinder(0,0,.9,7,7,1.8,steel,p,'BNC-flange');
