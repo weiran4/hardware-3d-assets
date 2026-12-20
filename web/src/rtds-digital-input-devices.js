@@ -116,18 +116,33 @@ export function placePhoenixSupplyExterior(supply,{box,mesh,material,cylinder,ma
   mark(i?'2.2':'2.1',[x,.0404,.04225],[.006,.0025],supply);
   mark(i?'N':'L',[x,-.0048,.00145],[.005,.0022],ac);
  }
- // Two visible channels are separated by molded ribs above the inset vent floor.
- box([.0205,.0007,.0755],[0,.0422,-.0003],recess,supply).name='uno-recessed-vent-deck';
- box([.0022,.0022,.077],[0,.0442,-.0002],psS,supply).name='uno-vent-spine';
- for(const x of [-.01035,.01035])box([.00125,.0019,.077],[x,.0439,-.0002],psS,supply);
+ // The exact 2902991 has one molded grille, with a continuous center web
+ // and rounded separations in both columns. Model actual slots above the inset floor.
+ function roundRect(path,x0,y0,x1,y1,r){
+  path.moveTo(x0+r,y0);path.lineTo(x1-r,y0);path.quadraticCurveTo(x1,y0,x1,y0+r);
+  path.lineTo(x1,y1-r);path.quadraticCurveTo(x1,y1,x1-r,y1);
+  path.lineTo(x0+r,y1);path.quadraticCurveTo(x0,y1,x0,y1-r);
+  path.lineTo(x0,y0+r);path.quadraticCurveTo(x0,y0,x0+r,y0);path.closePath();
+ }
+ const grille=new THREE.Shape();
+ roundRect(grille,-.01095,-.0383,.01095,.039,.0012);
  for(let i=0;i<17;i++){
-  const z=.035-i*.00443;
-  box([.0205,.0021,.00155],[0,.04405,z],rib,supply).name='uno-top-rung';
+  const center=-.0355+i*.00443;
+  for(const [left,right] of [[-.00955,-.00115],[.00115,.00955]]){
+   const opening=new THREE.Path();
+   roundRect(opening,left,center-.00139,right,center+.00139,.00057);
+   grille.holes.push(opening);
+  }
+  const z=-center;
   for(const y of [.0363,-.0379]){
    box([.00048,.0091,.00183],[.01112,y,z],recess,supply);
    box([.00078,.0102,.00155],[.01133,y,z+.0017],rib,supply);
   }
  }
+ const lattice=mesh(new THREE.ExtrudeGeometry(grille,{depth:.00135,bevelEnabled:true,
+  bevelThickness:.00042,bevelSize:.00036,bevelSegments:2,curveSegments:4}),rib,supply);
+ lattice.name='uno-molded-top-lattice';lattice.rotation.x=-Math.PI/2;lattice.position.y=.04325;
+ box([.0205,.0007,.0755],[0,.04165,-.0003],recess,supply).name='uno-recessed-vent-deck';
  const side=mark('UNO POWER  Ord.No.2902991',[-.0080,.018,.04227],[.042,.0020],supply);
  if(side)side.rotation.z=Math.PI/2;
  mark('Output DC',[.002,.027,.0422],[.015,.0032],supply);

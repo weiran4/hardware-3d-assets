@@ -153,8 +153,18 @@ test('the 2966265 shoe and five screw openings follow the photographed stepped e
 test('GTDI uses the sculpted vent deck and angled input face of the exact UNO 2902991',()=>{
  const a=assembly(),s=a.devices.supply;
  assert.equal(s.userData.sku,'2902991');
- assert.ok(s.getObjectByName('uno-vent-spine'));
- assert.equal(s.children.filter(n=>n.name==='uno-top-rung').length,17);
+ const lattice=s.getObjectByName('uno-molded-top-lattice');
+ assert.ok(lattice,'top vents must be part of a continuous molded cover');
+ const holes=lattice.geometry.parameters.shapes.holes;
+ assert.equal(holes.length,34);
+ for(let row=0;row<17;row++){
+  const [left,right]=holes.slice(row*2,row*2+2).map(h=>h.getPoints());
+  assert.ok(left.every(p=>p.x<-.0008)&&right.every(p=>p.x>.0008));
+  assert.ok(Math.abs(left[0].y-right[0].y)<1e-9);
+ }
+ assert.equal(s.children.some(n=>n.name==='uno-top-rung'),false);
+ assert.ok(s.getObjectByName('uno-recessed-vent-deck').position.y<lattice.position.y);
+ assert.equal(a.anchors.minus.position.z,.043);
  const angled=s.getObjectByName('uno-angled-ac-face');
  assert.ok(angled&&Math.abs(angled.rotation.x)>.18);
  assert.equal(s.getObjectByName('uno-dc-ok-lens').material.emissive.getHex(),0);
