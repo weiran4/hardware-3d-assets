@@ -47,3 +47,20 @@ test('all three B-Box rear SFP cage mouths are open with side walls and an inset
   assert.ok(hit(x,.0305)<-.131,'the top cage flange frames the opening');
  }
 });
+
+test('B-Box rack ears belong to the front flange, not to the recessed rear sheet',async()=>{
+ const bytes=await readFile(new URL('../public/models/photo-bench/imperix-bbox-rcp.glb',import.meta.url));
+ const {scene}=await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer,'');
+ scene.updateMatrixWorld(true);
+ const ray=new Raycaster(),meshes=[];
+ scene.traverse(node=>{if(node.isMesh)meshes.push(node);});
+ function surface(x,y,geometry=meshes){
+  ray.set(new Vector3(x,y,-.16),new Vector3(0,0,1));
+  return ray.intersectObjects(geometry,false)[0]?.point.z;
+ }
+ for(const sign of [-1,1]){
+  assert.ok(surface(sign*.208,.021)<-.125,'rear connector sheet reaches the body sides');
+  assert.ok(surface(sign*.221,.021)>.124,'beyond the body, only the distant front flange is visible');
+  for(const y of [.006,.0357])assert.equal(surface(sign*.232,y,meshes.filter(m=>m.material.name==='face')),undefined,'front rack hole remains cut through the metal sheet');
+ }
+});

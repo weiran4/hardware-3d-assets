@@ -28,15 +28,15 @@ def tor(n,x,y,z,r,t,mat='silver'):
  bpy.ops.mesh.primitive_torus_add(major_segments=32,minor_segments=6,location=(x,y,z),major_radius=r,minor_radius=t,rotation=(math.pi/2,0,0));o=bpy.context.object;o.name=n;o.data.materials.append(M[mat]);objects.append(o);return o
 def text(n,t,x,z,size=.0022,rear=False,mat='ink'):
  cu=bpy.data.curves.new(n,'FONT');cu.body=t;cu.size=size;cu.align_x='CENTER';cu.align_y='CENTER';cu.resolution_u=3;o=bpy.data.objects.new(n,cu);bpy.context.collection.objects.link(o);o.location=(x,.1303 if rear else -.1303,z);o.rotation_euler=(math.pi/2,0,math.pi if rear else 0);cu.materials.append(M[mat]);objects.append(o);return o
-# Plate envelope exactly 480.6 x 256.5 x 41.7 mm; controls project beyond it.
+# The front flange is 480.6 mm wide; the 428 mm folded case and rear
+# connector sheet sit between its rack ears (OEM Fig. 28; upgrade kit p. 5).
+# The back elevation projects the distant front ears, not a second flange.
 chassis=box('folded_chassis',(0,0,.02085),(.428,.2525,.0417),'case',.0005)
-for rear in [False,True]:
- y=.12725 if rear else -.12725
- face=box('rear_sheet' if rear else 'front_sheet',(0,y,.02085),(.4806,.002,.0417),'face',.0004)
- for x in [-.232,.232]:
-  for z in [.006,.0357]:
-   cut(face,box('slot cutter',(x,y,z),(.009,.008,.006),'black',.0025),'rack aperture')
- if rear:rear_face=face
+front_face=box('front_sheet',(0,-.12725,.02085),(.4806,.002,.0417),'face',.0004)
+for x in [-.232,.232]:
+ for z in [.006,.0357]:
+  cut(front_face,box('slot cutter',(x,-.12725,z),(.009,.008,.006),'black',.0025),'rack aperture')
+rear_face=box('rear_sheet',(0,.12725,.02085),(.428,.002,.0417),'face',.0004)
 # Coordinates transcribed from p2 drawing in normalized 0..1 face width.
 def X(u,rear=False):return (.5-u if rear else u-.5)*.4806
 def port(n,x,z,w,h,rear=False,mat='silver'):
@@ -67,7 +67,7 @@ for i in range(8):
 text('ix','i',X(.935),.016,.039,mat='red');text('ix2','x',X(.971),.013,.033)
 # Folded rear rim around the recessed connector plate, visible in the
 # manufacturer's assembled hardware photograph (upgrade guide, p. 5).
-rim=box('folded rear perimeter',(0,.1284,.02085),(.431,.0020,.038),'silver',.0009)
+rim=box('folded rear perimeter',(0,.1284,.02085),(.428,.0020,.038),'silver',.0009)
 cut(rim,box('rear panel inset cutter',(0,.1284,.02085),(.4255,.006,.0325),'black',.0019),'rear panel opening')
 # Rear left power bank, two circular apertures with guards and dark recessed fan wells.
 R=True
